@@ -1,0 +1,88 @@
+-- Esquema inicial: base de entrada principal de la aplicacion.
+-- Define QUE somos (tipo de entidad) y permite que, desde el principio,
+-- convivan varias entidades (multi-entidad) aunque se empiece con una sola.
+
+PRAGMA foreign_keys = ON;
+
+-- Catalogo de tipos de entidad de alto nivel.
+CREATE TABLE IF NOT EXISTS tipo_entidad (
+    id      INTEGER PRIMARY KEY,
+    codigo  TEXT NOT NULL UNIQUE,   -- FESTERA, DEPORTIVA, OTRO
+    nombre  TEXT NOT NULL
+);
+
+-- Catalogo de subtipos/disciplinas, dependiente del tipo de entidad.
+-- Para FESTERA: falla, peña taurina, clavaria, comision de fiestas, club de actividades, otro.
+-- Para DEPORTIVA: la disciplina deportiva (futbol, baloncesto, pelota valenciana...).
+-- Es una tabla abierta: el usuario puede añadir nuevos subtipos/disciplinas desde la app.
+CREATE TABLE IF NOT EXISTS subtipo_entidad (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    tipo_entidad_id  INTEGER NOT NULL REFERENCES tipo_entidad(id),
+    nombre           TEXT NOT NULL,
+    UNIQUE (tipo_entidad_id, nombre)
+);
+
+-- Cada fila es una entidad gestionada por la aplicacion (una asociacion o un club).
+-- La instalacion arranca con una unica fila aqui, pero la tabla admite mas
+-- desde el momento cero: "añadir otra entidad" simplemente inserta una fila nueva.
+CREATE TABLE IF NOT EXISTS entidad (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre              TEXT NOT NULL,
+    tipo_entidad_id     INTEGER NOT NULL REFERENCES tipo_entidad(id),
+    subtipo_entidad_id  INTEGER REFERENCES subtipo_entidad(id),
+    cif                 TEXT,
+    direccion           TEXT,
+    localidad           TEXT,
+    provincia           TEXT,
+    fecha_alta          TEXT NOT NULL DEFAULT (datetime('now')),
+    activa              INTEGER NOT NULL DEFAULT 1
+);
+
+-- Usuarios de la aplicacion (personas que acceden, no socios).
+CREATE TABLE IF NOT EXISTS usuario (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre_usuario   TEXT NOT NULL UNIQUE,
+    nombre_completo  TEXT,
+    email            TEXT,
+    password_hash    TEXT,
+    fecha_alta       TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Relacion N:M entre usuarios y entidades: un usuario puede pertenecer a una
+-- o varias entidades (y con un rol distinto en cada una), lo que permite
+-- comparar/consultar segun a que entidad(es) esta vinculado.
+CREATE TABLE IF NOT EXISTS usuario_entidad (
+    usuario_id  INTEGER NOT NULL REFERENCES usuario(id),
+    entidad_id  INTEGER NOT NULL REFERENCES entidad(id),
+    rol         TEXT NOT NULL DEFAULT 'ADMIN',  -- ADMIN, GESTOR, CONSULTA...
+    fecha_alta  TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (usuario_id, entidad_id)
+);
+
+-- Catalogo inicial de tipos.
+INSERT OR IGNORE INTO tipo_entidad (id, codigo, nombre) VALUES
+    (1, 'FESTERA',   'Asociacion festera'),
+    (2, 'DEPORTIVA', 'Club deportivo'),
+    (3, 'OTRO',      'Otra entidad');
+
+-- Subtipos festeros de partida (ampliable desde la app).
+INSERT OR IGNORE INTO subtipo_entidad (tipo_entidad_id, nombre) VALUES
+    (1, 'Falla'),
+    (1, 'Peña taurina'),
+    (1, 'Clavaria'),
+    (1, 'Comision de fiestas'),
+    (1, 'Club de actividades'),
+    (1, 'Otro');
+
+-- Disciplinas deportivas de partida (ampliable desde la app).
+INSERT OR IGNORE INTO subtipo_entidad (tipo_entidad_id, nombre) VALUES
+    (2, 'Futbol'),
+    (2, 'Futbol sala'),
+    (2, 'Baloncesto'),
+    (2, 'Balonmano'),
+    (2, 'Voleibol'),
+    (2, 'Pelota valenciana'),
+    (2, 'Ciclismo'),
+    (2, 'Atletismo'),
+    (2, 'Natacion'),
+    (2, 'Otro deporte');
