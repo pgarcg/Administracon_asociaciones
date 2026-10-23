@@ -11,7 +11,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.pedro.asociaciones.ui.SetupEntidadController"
+      fx:controller="com.asociaciones.ui.SetupEntidadController"
       spacing="16" style="-fx-padding: 24;">
 
     <Label text="Configuracion inicial" style="-fx-font-size: 20px; -fx-font-weight: bold;"/>

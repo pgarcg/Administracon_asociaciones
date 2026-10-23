@@ -1,4 +1,4 @@
-package com.pedro.asociaciones.model;
+package com.asociaciones.model;
 
 /** Fila del catalogo {@code tipo_entidad}: Asociacion festera, Club deportivo, Otra. */
 public class TipoEntidad {

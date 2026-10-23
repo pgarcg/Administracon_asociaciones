@@ -1,4 +1,4 @@
-package com.pedro.asociaciones.model;
+package com.asociaciones.model;
 
 /**
  * Fila del catalogo {@code subtipo_entidad}. Segun el tipo de entidad al que

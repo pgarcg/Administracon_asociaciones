@@ -1,13 +1,13 @@
-package com.pedro.asociaciones.ui;
+package com.asociaciones.ui;
 
-import com.pedro.asociaciones.dao.EntidadDao;
-import com.pedro.asociaciones.dao.SubtipoEntidadDao;
-import com.pedro.asociaciones.dao.TipoEntidadDao;
-import com.pedro.asociaciones.db.DatabaseManager;
-import com.pedro.asociaciones.model.Entidad;
-import com.pedro.asociaciones.model.SubtipoEntidad;
-import com.pedro.asociaciones.model.TipoEntidad;
-import com.pedro.asociaciones.model.TipoEntidadCodigo;
+import com.asociaciones.dao.EntidadDao;
+import com.asociaciones.dao.SubtipoEntidadDao;
+import com.asociaciones.dao.TipoEntidadDao;
+import com.asociaciones.db.DatabaseManager;
+import com.asociaciones.model.Entidad;
+import com.asociaciones.model.SubtipoEntidad;
+import com.asociaciones.model.TipoEntidad;
+import com.asociaciones.model.TipoEntidadCodigo;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;

@@ -1,6 +1,6 @@
-package com.pedro.asociaciones.dao;
+package com.asociaciones.dao;
 
-import com.pedro.asociaciones.model.SubtipoEntidad;
+import com.asociaciones.model.SubtipoEntidad;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

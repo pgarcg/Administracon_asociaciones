@@ -31,7 +31,7 @@ tocar nada mas.
 ## Estructura
 
 ```
-src/main/java/com/pedro/asociaciones/
+src/main/java/com/asociaciones/
   model/   Entidad, TipoEntidad, SubtipoEntidad, TipoEntidadCodigo
   db/      DatabaseManager (SQLite embebida, aplica el esquema al arrancar)
   dao/     EntidadDao, TipoEntidadDao, SubtipoEntidadDao

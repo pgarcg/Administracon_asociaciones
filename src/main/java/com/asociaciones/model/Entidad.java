@@ -1,4 +1,4 @@
-package com.pedro.asociaciones.model;
+package com.asociaciones.model;
 
 /**
  * Una entidad gestionada por la aplicacion: una asociacion festera concreta

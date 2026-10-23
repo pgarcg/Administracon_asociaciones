@@ -1,7 +1,7 @@
-package com.pedro.asociaciones.ui;
+package com.asociaciones.ui;
 
-import com.pedro.asociaciones.dao.EntidadDao;
-import com.pedro.asociaciones.db.DatabaseManager;
+import com.asociaciones.dao.EntidadDao;
+import com.asociaciones.db.DatabaseManager;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;

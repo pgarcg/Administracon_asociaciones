@@ -1,4 +1,4 @@
-package com.pedro.asociaciones.model;
+package com.asociaciones.model;
 
 /**
  * Codigos fijos de tipo de entidad. El catalogo real vive en la tabla

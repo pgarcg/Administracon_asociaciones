@@ -9,7 +9,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="com.pedro.asociaciones.ui.MainWindowController">
+            fx:controller="com.asociaciones.ui.MainWindowController">
     <top>
         <MenuBar>
             <Menu text="Entidades">

@@ -1,4 +1,4 @@
-package com.pedro.asociaciones.db;
+package com.asociaciones.db;
 
 import java.io.IOException;
 import java.io.InputStream;
