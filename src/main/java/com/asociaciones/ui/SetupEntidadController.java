@@ -54,7 +54,36 @@ public class SetupEntidadController {
     private void initialize() {
         comboTipoEntidad.setItems(FXCollections.observableArrayList(tipoEntidadDao.listarTodos()));
         comboTipoEntidad.valueProperty().addListener((obs, anterior, nuevo) -> alCambiarTipo(nuevo));
+        comboTipoEntidad.setCellFactory(l -> celdaTipo());
+        comboTipoEntidad.setButtonCell(celdaTipo());
+        comboSubtipo.setCellFactory(l -> celdaSubtipo());
+        comboSubtipo.setButtonCell(celdaSubtipo());
         comboTipoEntidad.getSelectionModel().selectFirst();
+    }
+
+    private javafx.scene.control.ListCell<TipoEntidad> celdaTipo() {
+        return new javafx.scene.control.ListCell<>() {
+            @Override
+            protected void updateItem(TipoEntidad t, boolean vacia) {
+                super.updateItem(t, vacia);
+                setText(vacia || t == null ? null : t.getNombre());
+                setGraphic(vacia || t == null ? null : IconosEntidad.icono(t.getCodigoEnum(), null, 18));
+            }
+        };
+    }
+
+    /** El icono del subtipo depende tambien del tipo elegido (p. ej. "Otro" festero vs deportivo). */
+    private javafx.scene.control.ListCell<SubtipoEntidad> celdaSubtipo() {
+        return new javafx.scene.control.ListCell<>() {
+            @Override
+            protected void updateItem(SubtipoEntidad s, boolean vacia) {
+                super.updateItem(s, vacia);
+                TipoEntidad tipo = comboTipoEntidad.getValue();
+                setText(vacia || s == null ? null : s.getNombre());
+                setGraphic(vacia || s == null ? null
+                        : IconosEntidad.icono(tipo == null ? null : tipo.getCodigoEnum(), s.getNombre(), 18));
+            }
+        };
     }
 
     /** Si es false (primer arranque, sin ninguna entidad todavia) se oculta "Cancelar". */

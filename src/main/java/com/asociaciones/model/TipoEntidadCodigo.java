@@ -9,6 +9,8 @@ package com.asociaciones.model;
 public enum TipoEntidadCodigo {
     FESTERA,
     DEPORTIVA,
+    RELIGIOSA,
+    MUSICAL,
     OTRO;
 
     public static TipoEntidadCodigo fromCodigo(String codigo) {

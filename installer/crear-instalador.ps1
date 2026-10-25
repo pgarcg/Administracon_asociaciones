@@ -6,7 +6,7 @@
     ControlAsociaciones-portable.zip      la misma carpeta comprimida, lista para entregar
     ControlAsociaciones-<version>.exe     instalador clasico (solo si WiX Toolset 3.x o 4+ esta instalado)
 
-  Requisitos para construir (no para usar): JDK 21+ con jpackage y Maven (en el PATH o con la variable MVN_CMD).
+  Requisitos para construir (no para usar): JDK 21+ con jpackage y Maven (en el PATH, con la variable MVN_CMD o, si no, el mvnw.cmd incluido).
   Uso:   powershell -ExecutionPolicy Bypass -File installer\crear-instalador.ps1
 #>
 param(
@@ -23,7 +23,7 @@ $dist = Join-Path $raiz 'dist'
 $entrada = Join-Path $raiz 'target\jpackage-input'
 
 # --- herramientas
-$mvn = if ($env:MVN_CMD) { $env:MVN_CMD } else { 'mvn' }
+$mvn = if ($env:MVN_CMD) { $env:MVN_CMD } elseif (Get-Command mvn -ErrorAction SilentlyContinue) { 'mvn' } else { Join-Path $raiz 'mvnw.cmd' }
 $jpackage = if ($env:JAVA_HOME -and (Test-Path "$env:JAVA_HOME\bin\jpackage.exe")) { "$env:JAVA_HOME\bin\jpackage.exe" } else { 'jpackage' }
 foreach ($h in @($jpackage)) {
     if (-not (Get-Command $h -ErrorAction SilentlyContinue)) { throw "No se encuentra '$h'. Instala un JDK 21+ o define JAVA_HOME." }

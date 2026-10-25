@@ -73,6 +73,8 @@ public class MainWindowController {
         // Recarga la pestaña que se muestra: asi refleja cambios hechos en otras (cuotas -> capital, etc.).
         // Se escucha el ITEM (no el indice): al cambiar el indice, getSelectedItem() aun devuelve la pestaña anterior.
         pestanas.getSelectionModel().selectedItemProperty().addListener((o, a, n) -> recargarSeleccionada());
+        comboEntidad.setCellFactory(l -> new CeldaEntidad());
+        comboEntidad.setButtonCell(new CeldaEntidad());
         comboEntidad.valueProperty().addListener((o, a, n) -> {
             if (!cargando && n != null) {
                 activar(n);
@@ -334,5 +336,15 @@ public class MainWindowController {
             usuarioDao.cambiarPassword(Sesion.usuario().id(), v.get(1).toCharArray());
             Ui.info("Contraseña cambiada.");
         });
+    }
+
+    /** Celda del selector de entidad: icono de su clase + nombre. */
+    private static final class CeldaEntidad extends javafx.scene.control.ListCell<Entidad> {
+        @Override
+        protected void updateItem(Entidad e, boolean vacia) {
+            super.updateItem(e, vacia);
+            setText(vacia || e == null ? null : e.getNombre());
+            setGraphic(vacia || e == null ? null : IconosEntidad.de(e, 18));
+        }
     }
 }

@@ -41,6 +41,21 @@ public class SubtipoEntidadDao {
         return resultado;
     }
 
+    /** Nombre del subtipo, o null si el id es null o no existe. */
+    public String nombre(Integer id) {
+        if (id == null) {
+            return null;
+        }
+        try (PreparedStatement ps = connection.prepareStatement("SELECT nombre FROM subtipo_entidad WHERE id = ?")) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("No se pudo leer el subtipo de entidad", e);
+        }
+    }
+
     /**
      * Da de alta un nuevo subtipo/disciplina para un tipo de entidad y devuelve su id.
      * Si ya existe uno con el mismo nombre (sin distinguir mayusculas) devuelve el existente.

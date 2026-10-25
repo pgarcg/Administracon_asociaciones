@@ -7,7 +7,7 @@ PRAGMA foreign_keys = ON;
 -- Catalogo de tipos de entidad de alto nivel.
 CREATE TABLE IF NOT EXISTS tipo_entidad (
     id      INTEGER PRIMARY KEY,
-    codigo  TEXT NOT NULL UNIQUE,   -- FESTERA, DEPORTIVA, OTRO
+    codigo  TEXT NOT NULL UNIQUE,   -- FESTERA, DEPORTIVA, RELIGIOSA, MUSICAL, OTRO
     nombre  TEXT NOT NULL
 );
 
@@ -63,7 +63,9 @@ CREATE TABLE IF NOT EXISTS usuario_entidad (
 INSERT OR IGNORE INTO tipo_entidad (id, codigo, nombre) VALUES
     (1, 'FESTERA',   'Asociacion festera'),
     (2, 'DEPORTIVA', 'Club deportivo'),
-    (3, 'OTRO',      'Otra entidad');
+    (3, 'OTRO',      'Otra entidad'),
+    (4, 'RELIGIOSA', 'Asociacion religiosa'),
+    (5, 'MUSICAL',   'Asociacion musical');
 
 -- Subtipos festeros de partida (ampliable desde la app).
 INSERT OR IGNORE INTO subtipo_entidad (tipo_entidad_id, nombre) VALUES
@@ -85,7 +87,25 @@ INSERT OR IGNORE INTO subtipo_entidad (tipo_entidad_id, nombre) VALUES
     (2, 'Ciclismo'),
     (2, 'Atletismo'),
     (2, 'Natacion'),
-    (2, 'Otro deporte');
+    (2, 'Otro deporte'),
+    (2, 'Ajedrez'),
+    (2, 'Tenis'),
+    (2, 'Padel');
+
+-- Asociaciones religiosas (clavarios, cofradias...) y musicales (ampliable desde la app).
+INSERT OR IGNORE INTO subtipo_entidad (tipo_entidad_id, nombre) VALUES
+    (4, 'Clavaria'),
+    (4, 'Cofradia'),
+    (4, 'Hermandad'),
+    (4, 'Mayordomia'),
+    (4, 'Otra'),
+    (5, 'Banda de musica'),
+    (5, 'Coro'),
+    (5, 'Charanga'),
+    (5, 'Escuela de musica'),
+    (5, 'Dolçaina i tabal'),
+    (5, 'Rondalla'),
+    (5, 'Otra');
 
 -- ---------------------------------------------------------------------
 -- Socios y cuotas (por entidad)

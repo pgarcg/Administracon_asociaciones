@@ -244,3 +244,13 @@
 .dialog-pane > .content.label { -fx-text-fill: #1b2540; }
 .check-box:selected .mark { -fx-background-color: white; }
 .check-box:selected .box { -fx-background-color: #4f46e5; -fx-border-color: #4f46e5; }
+
+/* ---------- Iconos de clase de entidad (trazo) ---------- */
+.entidad-svg { -fx-fill: transparent; -fx-stroke: #4f46e5; }
+.combo-box .entidad-svg { -fx-stroke: #5b6786; }
+.list-cell:selected .entidad-svg { -fx-stroke: white; }
+.entidad-insignia {
+    -fx-background-color: #e8e7fd;
+    -fx-background-radius: 14;
+    -fx-padding: 10;
+}

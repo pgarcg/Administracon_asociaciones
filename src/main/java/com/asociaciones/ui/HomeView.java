@@ -68,8 +68,13 @@ public class HomeView implements Vista {
         long facturasPendientes = facturas.stream().filter(f -> f.estado() == Factura.Estado.PENDIENTE).count();
         List<Loteria> loterias = loteriaDao.listar(id);
 
-        contenido.getChildren().add(titulo(e.getNombre(),
-                (deportiva ? "Club deportivo" : "Asociación festera") + " · " + LocalDate.now().getYear()));
+        Label insignia = new Label();
+        insignia.setGraphic(IconosEntidad.de(e, 40));
+        insignia.getStyleClass().add("entidad-insignia");
+        HBox cabecera = new HBox(14, insignia, titulo(e.getNombre(),
+                IconosEntidad.descripcion(e) + " · " + LocalDate.now().getYear()));
+        cabecera.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        contenido.getChildren().add(cabecera);
 
         HBox kpis = new HBox(14,
                 kpi("Socios activos", String.valueOf(socios), null),
