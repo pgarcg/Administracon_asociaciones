@@ -8,3 +8,7 @@
 nbproject/
 *.log
 .env
+
+data/
+*.db
+dist/

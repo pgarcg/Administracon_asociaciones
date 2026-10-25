@@ -86,3 +86,98 @@ INSERT OR IGNORE INTO subtipo_entidad (tipo_entidad_id, nombre) VALUES
     (2, 'Atletismo'),
     (2, 'Natacion'),
     (2, 'Otro deporte');
+
+-- ---------------------------------------------------------------------
+-- Socios y cuotas (por entidad)
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS socio (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    entidad_id  INTEGER NOT NULL REFERENCES entidad(id),
+    nombre      TEXT NOT NULL,
+    dni         TEXT,
+    telefono    TEXT,
+    email       TEXT,
+    fecha_alta  TEXT NOT NULL DEFAULT (date('now')),
+    fecha_baja  TEXT
+);
+
+CREATE TABLE IF NOT EXISTS cuota (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    socio_id     INTEGER NOT NULL REFERENCES socio(id),
+    concepto     TEXT NOT NULL,
+    importe      REAL NOT NULL,
+    fecha        TEXT NOT NULL DEFAULT (date('now')),
+    pagada       INTEGER NOT NULL DEFAULT 0,
+    fecha_pago   TEXT
+);
+
+-- ---------------------------------------------------------------------
+-- Capital: ingresos y gastos (por entidad)
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS movimiento (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    entidad_id  INTEGER NOT NULL REFERENCES entidad(id),
+    fecha       TEXT NOT NULL,
+    tipo        TEXT NOT NULL CHECK (tipo IN ('INGRESO', 'GASTO')),
+    categoria   TEXT,
+    concepto    TEXT NOT NULL,
+    importe     REAL NOT NULL CHECK (importe >= 0)
+);
+
+-- ---------------------------------------------------------------------
+-- Loterias: numeros, participaciones y reparto
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS loteria (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    entidad_id        INTEGER NOT NULL REFERENCES entidad(id),
+    nombre            TEXT NOT NULL,
+    numero            TEXT NOT NULL,
+    fecha_sorteo      TEXT,
+    precio_particip   REAL NOT NULL DEFAULT 0,
+    total_particip    INTEGER NOT NULL DEFAULT 0,
+    premio            REAL
+);
+
+CREATE TABLE IF NOT EXISTS participacion (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    loteria_id   INTEGER NOT NULL REFERENCES loteria(id),
+    socio_id     INTEGER REFERENCES socio(id),
+    comprador    TEXT NOT NULL,
+    cantidad     INTEGER NOT NULL CHECK (cantidad > 0),
+    pagada       INTEGER NOT NULL DEFAULT 0
+)
+;
+
+-- ---------------------------------------------------------------------
+-- Facturas y recibos (emitidos por la entidad o recibidos de proveedores)
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS factura (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    entidad_id         INTEGER NOT NULL REFERENCES entidad(id),
+    tipo               TEXT NOT NULL CHECK (tipo IN ('EMITIDA', 'RECIBIDA')),
+    documento          TEXT NOT NULL DEFAULT 'FACTURA' CHECK (documento IN ('FACTURA', 'RECIBO')),
+    numero             TEXT NOT NULL,
+    fecha              TEXT NOT NULL,
+    tercero_nombre     TEXT NOT NULL,
+    tercero_nif        TEXT,
+    tercero_direccion  TEXT,
+    socio_id           INTEGER REFERENCES socio(id),
+    categoria          TEXT,
+    notas              TEXT,
+    estado             TEXT NOT NULL DEFAULT 'PENDIENTE' CHECK (estado IN ('PENDIENTE', 'PAGADA', 'ANULADA')),
+    fecha_pago         TEXT,
+    cuota_id           INTEGER REFERENCES cuota(id),
+    participacion_id   INTEGER REFERENCES participacion(id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_factura_emitida_numero
+    ON factura (entidad_id, numero) WHERE tipo = 'EMITIDA';
+
+CREATE TABLE IF NOT EXISTS factura_linea (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    factura_id       INTEGER NOT NULL REFERENCES factura(id),
+    descripcion      TEXT NOT NULL,
+    cantidad         REAL NOT NULL DEFAULT 1,
+    precio_unitario  REAL NOT NULL,
+    iva_pct          REAL NOT NULL DEFAULT 0
+)

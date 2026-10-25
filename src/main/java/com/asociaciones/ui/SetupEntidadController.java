@@ -86,7 +86,7 @@ public class SetupEntidadController {
         }
         boolean esDeportiva = tipo.getCodigoEnum() == TipoEntidadCodigo.DEPORTIVA;
         String etiqueta = esDeportiva ? "Nueva disciplina" : "Nuevo subtipo";
-        TextInputDialog dialog = new TextInputDialog();
+        TextInputDialog dialog = Ui.tema(new TextInputDialog());
         dialog.setTitle(etiqueta);
         dialog.setHeaderText(etiqueta + " para " + tipo.getNombre());
         dialog.setContentText("Nombre:");

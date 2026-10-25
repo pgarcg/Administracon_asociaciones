@@ -1,26 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.Menu?>
 <?import javafx.scene.control.MenuBar?>
 <?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.TabPane?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.asociaciones.ui.MainWindowController">
+    <left>
+        <VBox fx:id="barraLateral" styleClass="sidebar"/>
+    </left>
     <top>
-        <MenuBar>
-            <Menu text="Entidades">
-                <MenuItem text="Añadir otra entidad..." onAction="#alAnadirEntidad"/>
-            </Menu>
-        </MenuBar>
+        <VBox>
+            <MenuBar>
+                <Menu text="Archivo">
+                    <MenuItem text="Hacer copia de seguridad..." onAction="#alCopiaSeguridad"/>
+                    <MenuItem fx:id="menuRestaurar" text="Restaurar copia de seguridad..." onAction="#alRestaurar"/>
+                </Menu>
+                <Menu text="Entidades">
+                    <MenuItem text="Añadir otra entidad..." onAction="#alAnadirEntidad"/>
+                    <MenuItem text="Editar entidad activa..." onAction="#alEditarEntidad"/>
+                    <MenuItem fx:id="menuDesactivar" text="Desactivar entidad activa..." onAction="#alDesactivarEntidad"/>
+                </Menu>
+                <Menu text="Usuario">
+                    <MenuItem text="Cambiar mi contraseña..." onAction="#alCambiarPassword"/>
+                </Menu>
+            </MenuBar>
+            <HBox styleClass="cabecera" alignment="CENTER_LEFT">
+                <Label fx:id="tituloSeccion" styleClass="cabecera-titulo"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label text="Entidad activa" style="-fx-text-fill: #6b7692;"/>
+                <ComboBox fx:id="comboEntidad" prefWidth="280"/>
+                <Label fx:id="etiquetaSesion" styleClass="cabecera-usuario"/>
+            </HBox>
+        </VBox>
     </top>
     <center>
-        <VBox spacing="12" style="-fx-padding: 24;">
-            <Label text="Entidades gestionadas en esta instalacion" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
-            <ListView fx:id="listaEntidades" prefHeight="300"/>
-        </VBox>
+        <TabPane fx:id="pestanas" styleClass="contenido" tabClosingPolicy="UNAVAILABLE"/>
     </center>
 </BorderPane>

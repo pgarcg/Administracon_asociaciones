@@ -44,6 +44,38 @@ public class EntidadDao {
         return resultado;
     }
 
+    /** Entidades activas a las que tiene acceso el usuario. */
+    public List<Entidad> listarActivasDeUsuario(int usuarioId) {
+        return listarActivas().stream()
+                .filter(e -> new UsuarioDao(connection).entidadesDe(usuarioId).contains(e.getId()))
+                .toList();
+    }
+
+    public void actualizar(Entidad e) {
+        String sql = "UPDATE entidad SET nombre = ?, cif = ?, direccion = ?, localidad = ?, provincia = ? WHERE id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, e.getNombre());
+            ps.setString(2, e.getCif());
+            ps.setString(3, e.getDireccion());
+            ps.setString(4, e.getLocalidad());
+            ps.setString(5, e.getProvincia());
+            ps.setInt(6, e.getId());
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException("No se pudo actualizar la entidad", ex);
+        }
+    }
+
+    /** Baja logica: la entidad y sus datos se conservan, pero deja de aparecer. */
+    public void desactivar(int entidadId) {
+        try (PreparedStatement ps = connection.prepareStatement("UPDATE entidad SET activa = 0 WHERE id = ?")) {
+            ps.setInt(1, entidadId);
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException("No se pudo desactivar la entidad", ex);
+        }
+    }
+
     public int crear(Entidad entidad) {
         String sql = "INSERT INTO entidad (nombre, tipo_entidad_id, subtipo_entidad_id, cif, "
                 + "direccion, localidad, provincia, activa) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";

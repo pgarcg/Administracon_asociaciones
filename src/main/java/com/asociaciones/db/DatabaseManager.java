@@ -11,6 +11,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.List;
 
 /**
  * Gestiona la conexion a la base de datos SQLite embebida y se asegura de
@@ -24,10 +25,33 @@ import java.sql.Statement;
 public final class DatabaseManager {
 
     private static final String DB_FOLDER = "data";
+    private static final String PROP_CARPETA = "asociaciones.datos";
     private static final String DB_FILE = "asociaciones.db";
     private static Connection connection;
 
     private DatabaseManager() {
+    }
+
+    /**
+     * Carpeta de datos. Por orden: la propiedad {@code -Dasociaciones.datos=...}; la carpeta
+     * {@code ./data} si ya existe (instalaciones de desarrollo anteriores); y, por defecto, una
+     * carpeta del usuario ({@code %LOCALAPPDATA%\ControlAsociaciones\data}), que es escribible
+     * aunque la aplicacion este instalada en Archivos de programa y sobrevive a desinstalar.
+     */
+    public static Path carpetaDatos() {
+        String propiedad = System.getProperty(PROP_CARPETA);
+        if (propiedad != null && !propiedad.isBlank()) {
+            return Paths.get(propiedad);
+        }
+        Path local = Paths.get(DB_FOLDER);
+        if (Files.exists(local.resolve(DB_FILE))) {
+            return local;
+        }
+        String base = System.getenv("LOCALAPPDATA");
+        Path raiz = base != null && !base.isBlank()
+                ? Paths.get(base, "ControlAsociaciones")
+                : Paths.get(System.getProperty("user.home"), ".control-asociaciones");
+        return raiz.resolve("data");
     }
 
     public static synchronized Connection getConnection() {
@@ -50,9 +74,76 @@ public final class DatabaseManager {
         }
     }
 
+    /**
+     * Cambios de esquema sobre tablas ya existentes. Cada entrada se aplica una sola vez, en orden;
+     * la posicion alcanzada se guarda en PRAGMA user_version. Nunca editar ni reordenar las
+     * existentes: para cambiar el esquema, añadir una nueva al final.
+     */
+    private static final List<String> MIGRACIONES = List.of(
+            // 1: marca el origen de los apuntes automaticos (cuotas, loterias) para poder deshacerlos.
+            "ALTER TABLE movimiento ADD COLUMN origen TEXT",
+            // 2: categoria del socio (Festero, Abonado, Colaborador...).
+            "ALTER TABLE socio ADD COLUMN categoria TEXT");
+
+    private static void migrar(Connection conn) {
+        try (Statement st = conn.createStatement()) {
+            int version;
+            try (var rs = st.executeQuery("PRAGMA user_version")) {
+                version = rs.next() ? rs.getInt(1) : 0;
+            }
+            for (int i = version; i < MIGRACIONES.size(); i++) {
+                st.execute(MIGRACIONES.get(i));
+                st.execute("PRAGMA user_version = " + (i + 1));
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("No se pudo migrar la base de datos", e);
+        }
+    }
+
+    /** Copia consistente de la base de datos en el fichero indicado (VACUUM INTO). */
+    public static synchronized void copiaSeguridad(Path destino) {
+        copiaSeguridad(getConnection(), destino);
+    }
+
+    public static void copiaSeguridad(Connection conn, Path destino) {
+        try {
+            Files.deleteIfExists(destino);
+            try (Statement st = conn.createStatement()) {
+                st.execute("VACUUM INTO '" + destino.toAbsolutePath().toString().replace("'", "''") + "'");
+            }
+        } catch (SQLException | IOException e) {
+            throw new IllegalStateException("No se pudo crear la copia de seguridad: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Sustituye la base de datos por una copia. Cierra la conexion: la aplicacion debe reiniciarse.
+     * Antes de sobrescribir, guarda la base actual como asociaciones.db.antes-de-restaurar.
+     */
+    public static synchronized void restaurar(Path origen) {
+        try (Connection prueba = DriverManager.getConnection("jdbc:sqlite:" + origen.toAbsolutePath());
+             Statement st = prueba.createStatement();
+             var rs = st.executeQuery("SELECT COUNT(*) FROM entidad")) {
+            rs.next(); // si no es una base valida de la aplicacion, lanza SQLException
+        } catch (SQLException e) {
+            throw new IllegalArgumentException("El fichero no es una copia válida de esta aplicación", e);
+        }
+        close();
+        try {
+            Path actual = carpetaDatos().resolve(DB_FILE);
+            if (Files.exists(actual)) {
+                Files.copy(actual, carpetaDatos().resolve(DB_FILE + ".antes-de-restaurar"),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            Files.copy(origen, actual, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new IllegalStateException("No se pudo restaurar la copia: " + e.getMessage(), e);
+        }
+    }
+
     private static Connection openConnection() {
         try {
-            Path folder = Paths.get(DB_FOLDER);
+            Path folder = carpetaDatos();
             if (!Files.exists(folder)) {
                 Files.createDirectories(folder);
             }
@@ -68,7 +159,12 @@ public final class DatabaseManager {
         }
     }
 
-    private static void aplicarEsquema(Connection conn) {
+    public static void aplicarEsquema(Connection conn) {
+        aplicarEsquemaBase(conn);
+        migrar(conn);
+    }
+
+    private static void aplicarEsquemaBase(Connection conn) {
         String sql = leerRecursoSchema();
         try (Statement st = conn.createStatement()) {
             for (String sentencia : sql.split(";")) {
