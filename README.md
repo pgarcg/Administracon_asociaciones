@@ -55,3 +55,32 @@ La primera vez Maven descarga JavaFX, SQLite y PDFBox (hace falta conexión).
 ```
 
 Cubren contraseñas, base de datos (migraciones, copia y restauración), DAOs, facturas, modelos y generación de HTML. La interfaz JavaFX se prueba a mano.
+
+## Instalación (usuarios finales)
+
+No hace falta instalar Java ni Maven: el paquete lleva su propio Java.
+
+1. Descomprime `ControlAsociaciones-portable.zip` donde quieras (por ejemplo `C:\Programas\ControlAsociaciones`).
+2. Ejecuta `ControlAsociaciones.exe`. En el primer arranque configura la entidad y crea el administrador.
+
+Los datos se guardan en `%LOCALAPPDATA%\ControlAsociaciones\data\asociaciones.db`, fuera de la carpeta del programa, así que **actualizar o borrar el programa no borra los datos**. Haz copias desde *Archivo → Hacer copia de seguridad*. Para actualizar, sustituye la carpeta del programa por la nueva versión; la base de datos se actualiza sola.
+
+### Crear el paquete (desarrolladores)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\crear-instalador.ps1
+```
+
+Genera en `dist\` la carpeta portable y el `.zip`. Si tienes [WiX Toolset](https://wixtoolset.org) instalado, también genera un instalador `.exe` con acceso directo en el menú Inicio. Requiere JDK 21+. Si existe `installer\icono.ico`, se usa como icono de la aplicación.
+
+## Repositorio
+
+Código en GitHub: <https://github.com/pgarcg/Administracon_asociaciones> (rama `main`). `target/`, `dist/`, `data/` y `*.db` no se versionan.
+
+## Próximos pasos
+
+- Informes y exportación a Excel de socios y capital.
+- Recibos periódicos automáticos y control de morosos.
+- Importar sorteos de lotería desde PDF o foto.
+- Auditoría de cambios y recuperación de acceso.
+- Pruebas automáticas de la interfaz.

@@ -12,3 +12,5 @@ nbproject/
 data/
 *.db
 dist/
+
+graphify-out/
