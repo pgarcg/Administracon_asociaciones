@@ -127,8 +127,12 @@ class DatabaseManagerTest {
             assertTrue(columnas(c, "movimiento").contains("origen"));
             assertTrue(columnas(c, "socio").contains("categoria"));
             assertTrue(columnas(c, "factura").contains("imagen"));
+            assertTrue(columnas(c, "movimiento").contains("imagen"));
+            assertTrue(columnas(c, "entidad").contains("logo"));
+            assertFalse(columnas(c, "reunion").isEmpty());
             try (ResultSet rs = c.createStatement().executeQuery("PRAGMA user_version")) {
-                assertEquals(3, rs.getInt(1));
+                // 6 migraciones a dia de hoy; sube con cada una nueva, nunca baja.
+                assertTrue(rs.getInt(1) >= 6);
             }
         }
     }
@@ -144,12 +148,19 @@ class DatabaseManagerTest {
             c.createStatement().execute("INSERT INTO socio (entidad_id, nombre) VALUES (1, 'Socio viejo')");
             c.createStatement().execute("ALTER TABLE socio DROP COLUMN categoria");
             c.createStatement().execute("ALTER TABLE factura DROP COLUMN imagen");
+            c.createStatement().execute("ALTER TABLE movimiento DROP COLUMN imagen");
+            c.createStatement().execute("ALTER TABLE entidad DROP COLUMN logo");
+            c.createStatement().execute("DROP TABLE reunion");
             c.createStatement().execute("PRAGMA user_version = 1");
         }
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + vieja)) {
             c.createStatement().execute("PRAGMA foreign_keys = ON");
             DatabaseManager.aplicarEsquema(c);
             assertTrue(columnas(c, "socio").contains("categoria"));
+            assertTrue(columnas(c, "factura").contains("imagen"));
+            assertTrue(columnas(c, "movimiento").contains("imagen"));
+            assertTrue(columnas(c, "entidad").contains("logo"));
+            assertFalse(columnas(c, "reunion").isEmpty());
             try (ResultSet rs = c.createStatement().executeQuery("SELECT nombre FROM socio")) {
                 assertTrue(rs.next());
                 assertEquals("Socio viejo", rs.getString(1));
