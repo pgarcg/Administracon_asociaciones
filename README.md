@@ -1,71 +1,57 @@
 # Control de Asociaciones y Clubs
 
-Aplicacion de escritorio en Java (JavaFX) para la gestion de asociaciones
-festeras (fallas, peñas taurinas, clavarias, comisiones de fiestas, clubs
-de actividades...) y clubs deportivos (por disciplina), incluyendo mas
-adelante socios, capital y loterias.
+Aplicación de escritorio en Java (JavaFX + SQLite) para la gestión de asociaciones festeras (fallas, peñas taurinas, clavarías, comisiones de fiestas…), asociaciones religiosas y musicales, y clubs deportivos (por disciplina).
 
-## Estado actual
+## Qué incluye
 
-Esta primera entrega monta la **base de entrada principal**: la pantalla y
-el modelo de datos que fijan que tipo de entidad se va a gestionar antes de
-tocar nada mas.
+- **Multi-entidad:** una instalación puede gestionar varias entidades; cada una con su tipo, subtipo o disciplina, logo propio y datos aislados.
+- **Usuarios y roles** por entidad (ADMIN, GESTOR, CONSULTA) con contraseñas protegidas (PBKDF2).
+- **Socios y abonados** con categorías, altas y bajas lógicas.
+- **Cuotas** individuales y masivas; al cobrarlas se genera el ingreso en Capital.
+- **Capital:** ingresos y gastos, saldo, factura adjunta a cada gasto, gráficos por periodo.
+- **Facturas y recibos** emitidos (numeración correlativa) y recibidos, con impresión y adjuntos.
+- **Informe de gastos** en PDF o HTML con las facturas adjuntas como anexos.
+- **Loterías:** números, participaciones, premios y reparto.
+- **Reuniones:** convocatoria, orden del día, acta e impresión en PDF.
+- **Copias de seguridad** y restauración desde la propia aplicación.
 
-- Al arrancar por primera vez (no hay ninguna entidad en la base de datos)
-  se abre de forma obligatoria la pantalla **"Configuracion inicial"**:
-  nombre de la entidad, tipo (Asociacion festera / Club deportivo / Otra) y,
-  segun el tipo, su **subtipo** (falla, peña taurina, clavaria, comision de
-  fiestas, club de actividades, otro) o su **disciplina** (futbol,
-  baloncesto, pelota valenciana, etc.). Ambas listas son catalogos abiertos:
-  desde la propia pantalla se puede pulsar "Añadir nuevo..." para dar de
-  alta un subtipo o disciplina que no esté en la lista.
-- En arranques posteriores se abre la ventana principal, que lista las
-  entidades ya dadas de alta y permite **añadir otra entidad** desde el
-  menu "Entidades". El modelo ya esta pensado para multi-entidad desde el
-  primer dia: se empieza con una sola, pero la base de datos admite varias
-  sin cambios de esquema.
-- Hay una tabla `usuario` y una relacion `usuario_entidad` (usuario -
-  entidad - rol) preparada para cuando se aborde el control de accesos:
-  un mismo usuario podra estar vinculado a una o varias entidades.
+Documentación: [guía de usuario](docs/GUIA_USUARIO.md) (también en [Word](docs/GUIA_USUARIO.docx) y [PDF](docs/GUIA_USUARIO.pdf)) y [arquitectura](docs/ARQUITECTURA.md).
 
 ## Estructura
 
 ```
 src/main/java/com/asociaciones/
-  model/   Entidad, TipoEntidad, SubtipoEntidad, TipoEntidadCodigo
-  db/      DatabaseManager (SQLite embebida, aplica el esquema al arrancar)
-  dao/     EntidadDao, TipoEntidadDao, SubtipoEntidadDao
-  ui/      MainApp, SetupEntidadController, MainWindowController
+  model/   Registros y entidades del dominio
+  db/      DatabaseManager (SQLite, esquema y migraciones), Jdbc
+  dao/     Acceso a datos, un DAO por tabla
+  ui/      Ventana principal, vistas y diálogos JavaFX
+  util/    PasswordUtil, FacturaHtml
 src/main/resources/
-  db/schema.sql        Esquema + catalogos iniciales (tipos/subtipos/disciplinas)
-  fxml/setup_entidad.fxml
-  fxml/main_window.fxml
+  db/schema.sql        Esquema base y catálogos iniciales
+  fxml/                Pantallas FXML
+src/test/java/         Pruebas unitarias (JUnit 5)
 ```
 
-La base de datos se guarda en `./data/asociaciones.db` (SQLite), junto a
-donde se ejecute la aplicacion. Se crea sola la primera vez.
+## Datos
 
-## Como arrancar (en tu equipo, con Maven e internet)
+La base de datos se guarda en `%LOCALAPPDATA%\ControlAsociaciones\data\asociaciones.db`, o en `./data` si esa carpeta ya existía junto al programa. Se puede cambiar con `-Dasociaciones.datos=<carpeta>`. Junto a ella se guardan los adjuntos (`facturas`), logos (`logos`), informes (`informes`) y actas (`reuniones`).
+
+Los cambios de esquema se aplican solos al arrancar mediante migraciones numeradas (`PRAGMA user_version`); nunca se reordenan, solo se añaden al final.
+
+## Cómo arrancar (desarrollo)
+
+Requisitos: JDK 21 o superior. Maven viene incluido (`mvnw`).
 
 ```bash
-mvn javafx:run
+./mvnw javafx:run
 ```
 
-La primera vez Maven necesita descargar JavaFX y el driver de SQLite desde
-Maven Central (por eso hace falta conexion a internet la primera vez; luego
-queda todo en el repositorio local `~/.m2`). El `pom.xml` detecta solo si
-tu sistema es Windows/Linux/Mac para bajar las librerias nativas de
-JavaFX correctas.
+La primera vez Maven descarga JavaFX, SQLite y PDFBox (hace falta conexión).
 
-Requisitos: JDK 21 y Maven (ya los tienes instalados). Si prefieres usar
-Scene Builder para retocar las pantallas, los ficheros `.fxml` estan en
-`src/main/resources/fxml/`.
+## Pruebas
 
-## Siguientes pasos sugeridos
+```bash
+./mvnw test
+```
 
-1. Pantalla de gestion de socios (altas, bajas, cuotas) por entidad.
-2. Modulo de capital: ingresos/gastos, saldo por entidad.
-3. Modulo de loterias: numeros, participaciones, reparto de beneficios.
-4. Pantalla de usuarios y roles (usar la tabla `usuario_entidad` ya creada).
-5. Selector de "entidad activa" en la ventana principal cuando haya mas
-   de una, para cambiar el contexto de trabajo sin reiniciar la app.
+Cubren contraseñas, base de datos (migraciones, copia y restauración), DAOs, facturas, modelos y generación de HTML. La interfaz JavaFX se prueba a mano.
