@@ -37,6 +37,8 @@ public class FacturasView implements Vista {
     private final Button pagar = new Button("Marcar pagada");
     private final Button deshacer = new Button("Deshacer pago");
     private final Button anular = new Button("Anular");
+    private final Button adjuntar = new Button("Adjuntar factura...");
+    private final Button verFoto = new Button("Ver adjunto");
     private final VBox raiz = new VBox(10);
 
     public FacturasView() {
@@ -60,12 +62,14 @@ public class FacturasView implements Vista {
         pagar.setOnAction(e -> conSeleccion(this::alPagar));
         deshacer.setOnAction(e -> conSeleccion(this::alDeshacer));
         anular.setOnAction(e -> conSeleccion(this::alAnular));
+        adjuntar.setOnAction(e -> conSeleccion(this::alAdjuntar));
+        verFoto.setOnAction(e -> conSeleccion(this::alVerFoto));
 
         raiz.setPadding(new Insets(12));
         HBox barra1 = new HBox(8, emitir, recibo, recibida, new Label("   Ver:"), filtro);
         barra1.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         raiz.getChildren().addAll(barra1,
-                new HBox(8, ver, pagar, deshacer, anular), tabla, resumen,
+                new HBox(8, ver, pagar, deshacer, anular, adjuntar, verFoto), tabla, resumen,
                 new Label("Las facturas no se borran (numeración correlativa): se anulan. "
                         + "Las de cuotas y loterías se crean desde esas pestañas."));
         VBox.setVgrow(tabla, Priority.ALWAYS);
@@ -92,7 +96,7 @@ public class FacturasView implements Vista {
         }).toList()));
         double[] t = dao.totales(entidadId);
         resumen.setText("Total emitido: " + Ui.dinero(t[0]) + "   Total recibido (gastos): " + Ui.dinero(t[1]));
-        for (Button b : List.of(emitir, recibo, recibida, pagar, deshacer, anular)) {
+        for (Button b : List.of(emitir, recibo, recibida, pagar, deshacer, anular, adjuntar)) {
             b.setDisable(!Sesion.puedeEditar());
         }
     }
@@ -114,6 +118,9 @@ public class FacturasView implements Vista {
                     dao.marcarPagada(guardada);
                 }
                 recargar();
+                if (tipo == Factura.Tipo.RECIBIDA && Ui.confirmar("Factura registrada. ¿Adjuntar ahora la factura (foto o escaneo)?")) {
+                    alAdjuntar(guardada);
+                }
                 if (tipo == Factura.Tipo.EMITIDA && Ui.confirmar(
                         "Documento " + guardada.numero() + " creado. ¿Abrirlo para imprimir?")) {
                     FacturaAcciones.mostrar(Sesion.entidadActiva(), guardada);
@@ -123,6 +130,50 @@ public class FacturasView implements Vista {
                         ? "Ya existe un documento con ese número." : e.getMessage());
             }
         });
+    }
+
+    /** Copia la foto o escaneo elegido a la carpeta de datos y lo asocia a la factura. */
+    private void alAdjuntar(Factura f) {
+        javafx.stage.FileChooser fc = new javafx.stage.FileChooser();
+        fc.setTitle("Adjuntar factura " + f.numero());
+        fc.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter(
+                "Imágenes", "*.jpg", "*.jpeg", "*.png", "*.bmp", "*.gif"));
+        java.io.File origen = fc.showOpenDialog(raiz.getScene().getWindow());
+        if (origen == null) {
+            return;
+        }
+        try {
+            String nombre = origen.getName();
+            String ext = nombre.contains(".") ? nombre.substring(nombre.lastIndexOf('.')).toLowerCase() : ".jpg";
+            java.nio.file.Path carpeta = DatabaseManager.carpetaDatos().resolve("facturas");
+            java.nio.file.Files.createDirectories(carpeta);
+            String destino = "factura-" + f.id() + "-" + System.currentTimeMillis() + ext;
+            java.nio.file.Files.copy(origen.toPath(), carpeta.resolve(destino));
+            dao.guardarImagen(f.id(), "facturas/" + destino);
+            Ui.info("Factura adjuntada a " + f.numero() + ".");
+        } catch (java.io.IOException | RuntimeException e) {
+            Ui.error("No se pudo adjuntar la factura: " + e.getMessage());
+        }
+    }
+
+    private void alVerFoto(Factura f) {
+        String ruta = dao.imagen(f.id());
+        java.nio.file.Path fichero = ruta == null ? null : DatabaseManager.carpetaDatos().resolve(ruta);
+        if (fichero == null || !java.nio.file.Files.exists(fichero)) {
+            Ui.info("Esta factura no tiene factura adjunta. Usa \"Adjuntar factura...\".");
+            return;
+        }
+        javafx.scene.image.ImageView vista = new javafx.scene.image.ImageView(
+                new javafx.scene.image.Image(fichero.toUri().toString()));
+        vista.setPreserveRatio(true);
+        vista.setFitWidth(780);
+        javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(vista);
+        scroll.setPrefSize(820, 640);
+        javafx.scene.control.Dialog<Void> d = Ui.tema(new javafx.scene.control.Dialog<>());
+        d.setTitle("Factura " + f.numero());
+        d.getDialogPane().setContent(scroll);
+        d.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.CLOSE);
+        d.showAndWait();
     }
 
     private void alPagar(Factura f) {

@@ -116,7 +116,32 @@ public final class IconosEntidad {
 
     /** Icono de una entidad concreta, segun su tipo y subtipo guardados. */
     public static Node de(Entidad e, double tamano) {
+        Node propio = logoPropio(e, tamano);
+        if (propio != null) {
+            return propio;
+        }
         return icono(tipo(e).map(TipoEntidad::getCodigoEnum).orElse(null), subtipo(e), tamano);
+    }
+
+    /** Logo subido por la entidad, o null si no tiene (o el fichero ya no existe) y debe usarse el predefinido. */
+    private static Node logoPropio(Entidad e, double tamano) {
+        String ruta = new com.asociaciones.dao.EntidadDao(DatabaseManager.getConnection()).logo(e.getId());
+        if (ruta == null) {
+            return null;
+        }
+        java.nio.file.Path f = DatabaseManager.carpetaDatos().resolve(ruta);
+        if (!java.nio.file.Files.exists(f)) {
+            return null;
+        }
+        javafx.scene.image.Image img = new javafx.scene.image.Image(f.toUri().toString(), tamano * 2, tamano * 2, true, true);
+        if (img.isError()) {
+            return null;
+        }
+        javafx.scene.image.ImageView v = new javafx.scene.image.ImageView(img);
+        v.setFitWidth(tamano);
+        v.setFitHeight(tamano);
+        v.setPreserveRatio(true);
+        return v;
     }
 
     /** Texto "Tipo · Subtipo" de la entidad (por ejemplo "Club deportivo · Futbol"). */

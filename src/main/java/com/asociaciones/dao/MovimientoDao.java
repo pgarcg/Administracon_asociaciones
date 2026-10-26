@@ -51,6 +51,28 @@ public class MovimientoDao {
         Jdbc.actualizar(connection, "DELETE FROM movimiento WHERE id = ?", id);
     }
 
+    /** Gasto con la ruta de su factura adjunta (propia o, si viene de una factura recibida, la de esta), o null. */
+    public record GastoAdjunto(Movimiento gasto, String adjunto) {
+    }
+
+    public List<GastoAdjunto> gastosConAdjunto(int entidadId) {
+        return Jdbc.consultar(connection,
+                "SELECT m.id, m.entidad_id, m.fecha, m.tipo, m.categoria, m.concepto, m.importe, "
+                        + "COALESCE(m.imagen, f.imagen) AS adjunto FROM movimiento m "
+                        + "LEFT JOIN factura f ON m.origen = 'FACTURA:' || f.id "
+                        + "WHERE m.entidad_id = ? AND m.tipo = 'GASTO' ORDER BY m.fecha, m.id",
+                rs -> new GastoAdjunto(mapear(rs), rs.getString("adjunto")), entidadId);
+    }
+
+    public String imagen(int id) {
+        return Jdbc.consultar(connection, "SELECT imagen FROM movimiento WHERE id = ?",
+                rs -> rs.getString(1), id).stream().findFirst().orElse(null);
+    }
+
+    public void guardarImagen(int id, String ruta) {
+        Jdbc.actualizar(connection, "UPDATE movimiento SET imagen = ? WHERE id = ?", ruta, id);
+    }
+
     public double total(int entidadId, Movimiento.Tipo tipo) {
         return Jdbc.escalar(connection,
                 "SELECT COALESCE(SUM(importe), 0) FROM movimiento WHERE entidad_id = ? AND tipo = ?",

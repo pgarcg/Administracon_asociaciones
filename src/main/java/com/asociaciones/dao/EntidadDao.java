@@ -106,6 +106,16 @@ public class EntidadDao {
         }
     }
 
+    /** Ruta (relativa a la carpeta de datos) del logo propio de la entidad, o null si usa el predefinido. */
+    public String logo(int entidadId) {
+        return com.asociaciones.db.Jdbc.consultar(connection, "SELECT logo FROM entidad WHERE id = ?",
+                rs -> rs.getString(1), entidadId).stream().findFirst().orElse(null);
+    }
+
+    public void guardarLogo(int entidadId, String ruta) {
+        com.asociaciones.db.Jdbc.actualizar(connection, "UPDATE entidad SET logo = ? WHERE id = ?", ruta, entidadId);
+    }
+
     private Entidad mapear(ResultSet rs) throws SQLException {
         Entidad entidad = new Entidad();
         entidad.setId(rs.getInt("id"));

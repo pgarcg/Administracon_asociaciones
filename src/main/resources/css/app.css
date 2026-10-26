@@ -247,8 +247,9 @@
 
 /* ---------- Iconos de clase de entidad (trazo) ---------- */
 .entidad-svg { -fx-fill: transparent; -fx-stroke: #4f46e5; }
-.combo-box .entidad-svg { -fx-stroke: #5b6786; }
-.list-cell:selected .entidad-svg { -fx-stroke: white; }
+.list-view .list-cell:selected .entidad-svg { -fx-stroke: white; }
+.combo-box .list-cell:selected .entidad-svg,
+.combo-box .list-cell .entidad-svg { -fx-stroke: #4f46e5; }
 .entidad-insignia {
     -fx-background-color: #e8e7fd;
     -fx-background-radius: 14;

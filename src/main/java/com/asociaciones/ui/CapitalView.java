@@ -26,6 +26,7 @@ public class CapitalView implements Vista {
     private final Label resumen = new Label();
     private final Button ingreso = new Button("Nuevo ingreso...");
     private final Button gasto = new Button("Nuevo gasto...");
+    private final Button verAdjunto = new Button("Ver adjunto");
     private final Button eliminar = new Button("Eliminar apunte");
     private final VBox raiz = new VBox(10);
 
@@ -43,10 +44,11 @@ public class CapitalView implements Vista {
         ingreso.setOnAction(e -> nuevo(Movimiento.Tipo.INGRESO));
         gasto.setOnAction(e -> nuevo(Movimiento.Tipo.GASTO));
         eliminar.setOnAction(e -> alEliminar());
+        verAdjunto.setOnAction(e -> alVerAdjunto());
 
         resumen.setStyle("-fx-font-size: 14px; -fx-font-weight: bold;");
         raiz.setPadding(new Insets(12));
-        raiz.getChildren().addAll(new HBox(8, ingreso, gasto, eliminar), tabla, resumen);
+        raiz.getChildren().addAll(new HBox(8, ingreso, gasto, verAdjunto, eliminar), tabla, resumen);
         VBox.setVgrow(tabla, Priority.ALWAYS);
         Ui.fijarBotones(raiz);
     }
@@ -80,10 +82,58 @@ public class CapitalView implements Vista {
                 Ui.Campo.texto("Categoría"),
                 Ui.Campo.texto("Concepto"),
                 Ui.Campo.texto("Importe (€)")).ifPresent(v -> {
-            dao.crear(new Movimiento(null, Sesion.entidadActiva().getId(), v.get(0), tipo,
+            int id = dao.crear(new Movimiento(null, Sesion.entidadActiva().getId(), v.get(0), tipo,
                     v.get(1).isBlank() ? null : v.get(1), v.get(2), Ui.parseImporte(v.get(3))));
             recargar();
+            if (tipo == Movimiento.Tipo.GASTO && Ui.confirmar("Gasto registrado. ¿Adjuntar ahora la factura (foto o escaneo)?")) {
+                adjuntar(id);
+            }
         });
+    }
+
+    /** Copia la factura elegida a la carpeta de datos y la asocia al apunte. */
+    private void adjuntar(int id) {
+        javafx.stage.FileChooser fc = new javafx.stage.FileChooser();
+        fc.setTitle("Adjuntar factura");
+        fc.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter(
+                "Facturas (imagen o PDF)", "*.jpg", "*.jpeg", "*.png", "*.bmp", "*.gif", "*.pdf"));
+        java.io.File origen = fc.showOpenDialog(raiz.getScene().getWindow());
+        if (origen == null) {
+            return;
+        }
+        try {
+            String nombre = origen.getName();
+            String ext = nombre.contains(".") ? nombre.substring(nombre.lastIndexOf('.')).toLowerCase() : ".jpg";
+            java.nio.file.Path carpeta = DatabaseManager.carpetaDatos().resolve("facturas");
+            java.nio.file.Files.createDirectories(carpeta);
+            String destino = "gasto-" + id + "-" + System.currentTimeMillis() + ext;
+            java.nio.file.Files.copy(origen.toPath(), carpeta.resolve(destino));
+            dao.guardarImagen(id, "facturas/" + destino);
+            Ui.info("Factura adjuntada al gasto.");
+        } catch (java.io.IOException | RuntimeException e) {
+            Ui.error("No se pudo adjuntar la factura: " + e.getMessage());
+        }
+    }
+
+    private void alVerAdjunto() {
+        Movimiento m = tabla.getSelectionModel().getSelectedItem();
+        if (m == null) {
+            Ui.info("Selecciona un apunte.");
+            return;
+        }
+        String ruta = dao.imagen(m.id());
+        java.nio.file.Path fichero = ruta == null ? null : DatabaseManager.carpetaDatos().resolve(ruta);
+        if (fichero == null || !java.nio.file.Files.exists(fichero)) {
+            if (m.tipo() == Movimiento.Tipo.GASTO && Ui.confirmar("Este apunte no tiene factura adjunta. ¿Adjuntarla ahora?")) {
+                adjuntar(m.id());
+            }
+            return;
+        }
+        try {
+            java.awt.Desktop.getDesktop().open(fichero.toFile());
+        } catch (java.io.IOException | RuntimeException e) {
+            Ui.error("No se pudo abrir la factura: " + e.getMessage());
+        }
     }
 
     private String validar(List<String> v) {

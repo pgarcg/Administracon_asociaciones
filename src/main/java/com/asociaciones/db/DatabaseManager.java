@@ -83,7 +83,17 @@ public final class DatabaseManager {
             // 1: marca el origen de los apuntes automaticos (cuotas, loterias) para poder deshacerlos.
             "ALTER TABLE movimiento ADD COLUMN origen TEXT",
             // 2: categoria del socio (Festero, Abonado, Colaborador...).
-            "ALTER TABLE socio ADD COLUMN categoria TEXT");
+            "ALTER TABLE socio ADD COLUMN categoria TEXT",
+            // 3: foto o escaneo de la factura (ruta relativa a la carpeta de datos).
+            "ALTER TABLE factura ADD COLUMN imagen TEXT",
+            // 4: factura adjunta a un apunte de capital (ruta relativa a la carpeta de datos).
+            "ALTER TABLE movimiento ADD COLUMN imagen TEXT",
+            // 5: reuniones de la entidad (convocatoria, orden del dia y acta).
+            "CREATE TABLE IF NOT EXISTS reunion (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + "entidad_id INTEGER NOT NULL REFERENCES entidad(id), fecha TEXT NOT NULL, hora TEXT, "
+                    + "lugar TEXT, titulo TEXT NOT NULL, orden_dia TEXT, acta TEXT, realizada INTEGER NOT NULL DEFAULT 0)",
+            // 6: logo propio de la entidad (ruta relativa a la carpeta de datos); null = icono predefinido.
+            "ALTER TABLE entidad ADD COLUMN logo TEXT");
 
     private static void migrar(Connection conn) {
         try (Statement st = conn.createStatement()) {

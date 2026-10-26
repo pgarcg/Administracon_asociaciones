@@ -129,6 +129,16 @@ public class FacturaDao {
                         + "participacion_id IN (SELECT id FROM participacion WHERE pagada = 0))", entidadId);
     }
 
+    /** Ruta (relativa a la carpeta de datos) de la foto adjunta, o null. */
+    public String imagen(int facturaId) {
+        return Jdbc.consultar(connection, "SELECT imagen FROM factura WHERE id = ?",
+                rs -> rs.getString(1), facturaId).stream().filter(java.util.Objects::nonNull).findFirst().orElse(null);
+    }
+
+    public void guardarImagen(int facturaId, String ruta) {
+        Jdbc.actualizar(connection, "UPDATE factura SET imagen = ? WHERE id = ?", ruta, facturaId);
+    }
+
     /** Totales de facturas no anuladas: [emitidas, recibidas]. */
     public double[] totales(int entidadId) {
         double emitidas = 0;

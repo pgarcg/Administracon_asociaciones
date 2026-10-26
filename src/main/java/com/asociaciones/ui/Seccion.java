@@ -6,8 +6,11 @@ public enum Seccion {
     SOCIOS("Socios"),
     ABONADOS("Abonados"),
     CAPITAL("Capital"),
+    GRAFICOS("Gráficos"),
     FACTURAS("Facturas"),
+    INFORME("Informe de gastos"),
     LOTERIAS("Loterías"),
+    REUNIONES("Reuniones"),
     USUARIOS("Usuarios");
 
     private final String titulo;

@@ -26,6 +26,8 @@
                 <Menu text="Entidades">
                     <MenuItem text="Añadir otra entidad..." onAction="#alAnadirEntidad"/>
                     <MenuItem text="Editar entidad activa..." onAction="#alEditarEntidad"/>
+                    <MenuItem text="Cambiar logo de la entidad..." onAction="#alCambiarLogo"/>
+                    <MenuItem text="Quitar logo (usar el predefinido)" onAction="#alQuitarLogo"/>
                     <MenuItem fx:id="menuDesactivar" text="Desactivar entidad activa..." onAction="#alDesactivarEntidad"/>
                 </Menu>
                 <Menu text="Usuario">

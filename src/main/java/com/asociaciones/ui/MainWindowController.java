@@ -64,8 +64,11 @@ public class MainWindowController {
         anadirPestana(Seccion.INICIO, new HomeView(this::navegar));
         anadirPestana(Seccion.SOCIOS, sociosView);
         anadirPestana(Seccion.CAPITAL, new CapitalView());
+        anadirPestana(Seccion.GRAFICOS, new GraficosView());
         anadirPestana(Seccion.FACTURAS, new FacturasView());
+        anadirPestana(Seccion.INFORME, new InformeGastosView());
         anadirPestana(Seccion.LOTERIAS, new LoteriasView());
+        anadirPestana(Seccion.REUNIONES, new ReunionesView());
         anadirPestana(Seccion.USUARIOS, new UsuariosView());
         pestanaUsuarios = tabs.get(Seccion.USUARIOS);
         construirBarraLateral();
@@ -104,8 +107,12 @@ public class MainWindowController {
         navegarBoton("Abonados", "abonado", Seccion.ABONADOS);
         barraLateral.getChildren().add(seccionLateral("ECONOMÍA"));
         navegarBoton("Capital", "capital", Seccion.CAPITAL);
+        navegarBoton("Gráficos", "grafico", Seccion.GRAFICOS);
         navegarBoton("Facturas y recibos", "factura", Seccion.FACTURAS);
+        navegarBoton("Informe de gastos", "informe", Seccion.INFORME);
         navegarBoton("Loterías", "loteria", Seccion.LOTERIAS);
+        barraLateral.getChildren().add(seccionLateral("ORGANIZACIÓN"));
+        navegarBoton("Reuniones", "reunion", Seccion.REUNIONES);
         barraLateral.getChildren().add(seccionLateral("ADMINISTRACIÓN"));
         navegarBoton("Usuarios y roles", "usuarios", Seccion.USUARIOS);
     }
@@ -265,6 +272,70 @@ public class MainWindowController {
             entidadDao.actualizar(e);
             recargarEntidades(e.getId());
         });
+    }
+
+    @FXML
+    private void alCambiarLogo() {
+        Entidad e = Sesion.entidadActiva();
+        if (e == null) {
+            return;
+        }
+        if (!Sesion.esAdmin()) {
+            Ui.error("Solo un ADMIN puede cambiar el logo de la entidad.");
+            return;
+        }
+        FileChooser fc = new FileChooser();
+        fc.setTitle("Elegir logo de " + e.getNombre());
+        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Imágenes", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"));
+        File origen = fc.showOpenDialog(pestanas.getScene().getWindow());
+        if (origen == null) {
+            return;
+        }
+        try {
+            String nombre = origen.getName();
+            String ext = nombre.contains(".") ? nombre.substring(nombre.lastIndexOf('.')).toLowerCase() : ".png";
+            java.nio.file.Path carpeta = DatabaseManager.carpetaDatos().resolve("logos");
+            java.nio.file.Files.createDirectories(carpeta);
+            String destino = "entidad-" + e.getId() + "-" + System.currentTimeMillis() + ext;
+            java.nio.file.Files.copy(origen.toPath(), carpeta.resolve(destino));
+            if (new javafx.scene.image.Image(carpeta.resolve(destino).toUri().toString()).isError()) {
+                java.nio.file.Files.deleteIfExists(carpeta.resolve(destino));
+                Ui.error("No se pudo leer esa imagen. Prueba con un PNG o JPG.");
+                return;
+            }
+            borrarLogoAnterior(e.getId());
+            entidadDao.guardarLogo(e.getId(), "logos/" + destino);
+            recargarEntidades(e.getId());
+        } catch (IOException ex) {
+            Ui.error("No se pudo guardar el logo: " + ex.getMessage());
+        }
+    }
+
+    @FXML
+    private void alQuitarLogo() {
+        Entidad e = Sesion.entidadActiva();
+        if (e == null || !Sesion.esAdmin()) {
+            Ui.error("Solo un ADMIN puede cambiar el logo de la entidad.");
+            return;
+        }
+        if (entidadDao.logo(e.getId()) == null) {
+            Ui.info("La entidad ya usa el logo predefinido.");
+        } else if (Ui.confirmar("¿Quitar el logo propio y volver al predefinido?")) {
+            borrarLogoAnterior(e.getId());
+            entidadDao.guardarLogo(e.getId(), null);
+            recargarEntidades(e.getId());
+        }
+    }
+
+    private void borrarLogoAnterior(int entidadId) {
+        String anterior = entidadDao.logo(entidadId);
+        if (anterior != null) {
+            try {
+                java.nio.file.Files.deleteIfExists(DatabaseManager.carpetaDatos().resolve(anterior));
+            } catch (IOException ignorado) {
+                // un fichero huerfano no afecta al funcionamiento
+            }
+        }
     }
 
     @FXML
