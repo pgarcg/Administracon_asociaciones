@@ -7,11 +7,20 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 
 /**
  * Gestiona la conexion a la base de datos SQLite embebida y se asegura de
@@ -27,6 +36,7 @@ public final class DatabaseManager {
     private static final String DB_FOLDER = "data";
     private static final String PROP_CARPETA = "asociaciones.datos";
     private static final String DB_FILE = "asociaciones.db";
+    private static final List<String> CARPETAS_ADJUNTOS = List.of("facturas", "logos", "informes", "reuniones");
     private static Connection connection;
 
     private DatabaseManager() {
@@ -111,8 +121,65 @@ public final class DatabaseManager {
     }
 
     /** Copia consistente de la base de datos en el fichero indicado (VACUUM INTO). */
+    /** Si el destino es un .zip incluye tambien los adjuntos; si no, solo la base de datos. */
     public static synchronized void copiaSeguridad(Path destino) {
-        copiaSeguridad(getConnection(), destino);
+        if (esZip(destino)) {
+            copiaCompleta(getConnection(), carpetaDatos(), destino);
+        } else {
+            copiaSeguridad(getConnection(), destino);
+        }
+    }
+
+    /** Zip con la base de datos y las carpetas de adjuntos (facturas, logos, informes y actas). */
+    private static void copiaCompleta(Connection conn, Path datos, Path destino) {
+        Path temporal = null;
+        try {
+            // Se escribe aparte y se mueve al final: si algo falla, no se pierde una copia anterior.
+            temporal = Files.createTempDirectory(destino.toAbsolutePath().getParent(), "copia-");
+            Path base = temporal.resolve(DB_FILE);
+            copiaSeguridad(conn, base);
+            Path zip = temporal.resolve("copia.zip");
+            try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip))) {
+                anadirAlZip(out, base, DB_FILE);
+                for (String carpeta : CARPETAS_ADJUNTOS) {
+                    Path origen = datos.resolve(carpeta);
+                    if (!Files.isDirectory(origen)) {
+                        continue;
+                    }
+                    try (Stream<Path> ficheros = Files.walk(origen)) {
+                        for (Path f : ficheros.filter(Files::isRegularFile).toList()) {
+                            anadirAlZip(out, f, datos.relativize(f).toString().replace('\\', '/'));
+                        }
+                    }
+                }
+            }
+            Files.move(zip, destino, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new IllegalStateException("No se pudo crear la copia de seguridad: " + e.getMessage(), e);
+        } finally {
+            borrarCarpeta(temporal);
+        }
+    }
+
+    private static void anadirAlZip(ZipOutputStream out, Path fichero, String nombre) throws IOException {
+        out.putNextEntry(new ZipEntry(nombre));
+        Files.copy(fichero, out);
+        out.closeEntry();
+    }
+
+    private static boolean esZip(Path fichero) {
+        return fichero.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip");
+    }
+
+    private static void borrarCarpeta(Path carpeta) {
+        if (carpeta == null) {
+            return;
+        }
+        try (Stream<Path> rutas = Files.walk(carpeta)) {
+            rutas.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+        } catch (IOException ignorado) {
+            // un temporal huerfano no afecta al funcionamiento
+        }
     }
 
     public static void copiaSeguridad(Connection conn, Path destino) {
@@ -127,10 +194,63 @@ public final class DatabaseManager {
     }
 
     /**
-     * Sustituye la base de datos por una copia. Cierra la conexion: la aplicacion debe reiniciarse.
+     * Restaura una copia {@code .zip} (base de datos y adjuntos) o {@code .db} (solo base de datos).
+     * Cierra la conexion: la aplicacion debe reiniciarse.
      * Antes de sobrescribir, guarda la base actual como asociaciones.db.antes-de-restaurar.
      */
     public static synchronized void restaurar(Path origen) {
+        if (!esZip(origen)) {
+            restaurarBase(origen);
+            return;
+        }
+        Path temporal = null;
+        try {
+            temporal = Files.createTempDirectory("restaurar-");
+            extraer(origen, temporal);
+            restaurarBase(temporal.resolve(DB_FILE));
+            try (Stream<Path> ficheros = Files.walk(temporal)) {
+                for (Path f : ficheros.filter(Files::isRegularFile).toList()) {
+                    Path relativa = temporal.relativize(f);
+                    if (relativa.getNameCount() > 1) {
+                        Path destino = carpetaDatos().resolve(relativa);
+                        Files.createDirectories(destino.getParent());
+                        Files.copy(f, destino, StandardCopyOption.REPLACE_EXISTING);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("No se pudo restaurar la copia: " + e.getMessage(), e);
+        } finally {
+            borrarCarpeta(temporal);
+        }
+    }
+
+    /** Extrae solo la base de datos y las carpetas de adjuntos, sin salirse nunca del destino. */
+    private static void extraer(Path zip, Path carpeta) throws IOException {
+        try (ZipFile z = new ZipFile(zip.toFile())) {
+            for (ZipEntry e : Collections.list(z.entries())) {
+                Path destino = carpeta.resolve(e.getName()).normalize();
+                if (e.isDirectory() || !destino.startsWith(carpeta)) {
+                    continue;
+                }
+                Path relativa = carpeta.relativize(destino);
+                if (relativa.toString().equals(DB_FILE)
+                        || CARPETAS_ADJUNTOS.contains(relativa.getName(0).toString())) {
+                    Files.createDirectories(destino.getParent());
+                    try (InputStream in = z.getInputStream(e)) {
+                        Files.copy(in, destino, StandardCopyOption.REPLACE_EXISTING);
+                    }
+                }
+            }
+        } catch (ZipException e) {
+            throw new IllegalArgumentException("El fichero no es una copia válida de esta aplicación", e);
+        }
+    }
+
+    private static void restaurarBase(Path origen) {
+        if (!Files.isRegularFile(origen)) {
+            throw new IllegalArgumentException("El fichero no es una copia válida de esta aplicación");
+        }
         try (Connection prueba = DriverManager.getConnection("jdbc:sqlite:" + origen.toAbsolutePath());
              Statement st = prueba.createStatement();
              var rs = st.executeQuery("SELECT COUNT(*) FROM entidad")) {
@@ -143,9 +263,9 @@ public final class DatabaseManager {
             Path actual = carpetaDatos().resolve(DB_FILE);
             if (Files.exists(actual)) {
                 Files.copy(actual, carpetaDatos().resolve(DB_FILE + ".antes-de-restaurar"),
-                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        StandardCopyOption.REPLACE_EXISTING);
             }
-            Files.copy(origen, actual, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(origen, actual, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             throw new IllegalStateException("No se pudo restaurar la copia: " + e.getMessage(), e);
         }

@@ -222,6 +222,38 @@ class DatabaseManagerTest {
     }
 
     @Test
+    void laCopiaZipRecuperaBaseYAdjuntos() throws Exception {
+        com.asociaciones.db.Jdbc.actualizar(DatabaseManager.getConnection(), "INSERT INTO entidad (nombre, tipo_entidad_id) VALUES ('Original', 1)");
+        Path factura = tmp.resolve("data").resolve("facturas").resolve("gasto-1.pdf");
+        Files.createDirectories(factura.getParent());
+        Files.writeString(factura, "contenido");
+        Path copia = tmp.resolve("copia.zip");
+        DatabaseManager.copiaSeguridad(copia);
+
+        Files.delete(factura);
+        com.asociaciones.db.Jdbc.actualizar(DatabaseManager.getConnection(), "DELETE FROM entidad");
+        DatabaseManager.restaurar(copia);
+
+        assertEquals("contenido", Files.readString(factura));
+        try (ResultSet rs = DatabaseManager.getConnection().createStatement()
+                .executeQuery("SELECT nombre FROM entidad")) {
+            rs.next();
+            assertEquals("Original", rs.getString(1));
+        }
+    }
+
+    @Test
+    void unZipSinBaseDeDatosSeRechazaSinExtraerFueraDeLaCarpeta() throws Exception {
+        Path zip = tmp.resolve("ajeno.zip");
+        try (var out = new java.util.zip.ZipOutputStream(Files.newOutputStream(zip))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("../fuera.txt"));
+            out.write(1);
+        }
+        assertThrows(IllegalArgumentException.class, () -> DatabaseManager.restaurar(zip));
+        assertFalse(Files.exists(zip.getParent().resolveSibling("fuera.txt")));
+    }
+
+    @Test
     void restaurarUnFicheroQueNoEsUnaBaseDeLaAppSeRechazaYNoTocaLaActual() throws Exception {
         new EntidadDao(DatabaseManager.getConnection()).crear(new Entidad("Intacta", 1, 1));
         Path ajeno = tmp.resolve("ajeno.db");

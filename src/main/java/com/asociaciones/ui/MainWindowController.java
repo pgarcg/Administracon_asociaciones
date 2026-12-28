@@ -355,8 +355,8 @@ public class MainWindowController {
     private void alCopiaSeguridad() {
         FileChooser fc = new FileChooser();
         fc.setTitle("Guardar copia de seguridad");
-        fc.setInitialFileName("asociaciones-" + LocalDate.now() + ".db");
-        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Base de datos", "*.db"));
+        fc.setInitialFileName("asociaciones-" + LocalDate.now() + ".zip");
+        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Copia de seguridad", "*.zip"));
         File destino = fc.showSaveDialog(pestanas.getScene().getWindow());
         if (destino != null) {
             try {
@@ -376,7 +376,7 @@ public class MainWindowController {
         }
         FileChooser fc = new FileChooser();
         fc.setTitle("Elegir copia de seguridad");
-        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Base de datos", "*.db"));
+        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Copia de seguridad", "*.zip", "*.db"));
         File origen = fc.showOpenDialog(pestanas.getScene().getWindow());
         if (origen != null && Ui.confirmar("Se sustituirán TODOS los datos actuales por los de la copia "
                 + "(se guarda antes una copia de seguridad de lo actual) y la aplicación se cerrará. ¿Continuar?")) {
