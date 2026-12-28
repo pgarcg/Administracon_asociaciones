@@ -107,7 +107,7 @@ public final class FacturaEditor {
         TableView<FacturaLinea> tabla = new TableView<>(lineas);
         tabla.getColumns().addAll(
                 Ui.<FacturaLinea>columna("Descripción", FacturaLinea::descripcion),
-                Ui.<FacturaLinea>columna("Cant.", l -> String.valueOf(l.cantidad())),
+                Ui.<FacturaLinea>columna("Cant.", l -> Ui.editable(l.cantidad())),
                 Ui.<FacturaLinea>columna("Precio", l -> Ui.dinero(l.precioUnitario())),
                 Ui.<FacturaLinea>columna("IVA %", l -> String.valueOf(l.ivaPct())),
                 Ui.<FacturaLinea>columna("Importe", l -> Ui.dinero(l.total())));
@@ -230,8 +230,8 @@ public final class FacturaEditor {
             return null;
         },
                 Ui.Campo.texto("Descripción", actual == null ? "" : actual.descripcion()),
-                Ui.Campo.texto("Cantidad", actual == null ? "1" : String.valueOf(actual.cantidad())),
-                Ui.Campo.texto("Precio unitario (€, sin IVA)", actual == null ? "" : String.valueOf(actual.precioUnitario())),
+                Ui.Campo.texto("Cantidad", actual == null ? "1" : Ui.editable(actual.cantidad())),
+                Ui.Campo.texto("Precio unitario (€, sin IVA)", actual == null ? "" : Ui.editable(actual.precioUnitario())),
                 new Ui.Campo("IVA %", actual == null ? "0" : String.valueOf((int) actual.ivaPct()),
                         List.of("0", "4", "10", "21"), false)).map(v ->
                 new FacturaLinea(actual == null ? null : actual.id(), v.get(0), Ui.parseImporte(v.get(1)),

@@ -16,11 +16,13 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 /** Pequeños ayudantes para construir tablas y formularios sin repetir codigo. */
 public final class Ui {
@@ -84,17 +86,32 @@ public final class Ui {
         return s == null ? "" : s;
     }
 
-    /** Convierte "12,50" o "12.50" en numero; lanza IllegalArgumentException si no es valido. */
+    /** Miles con punto ("1.000", "12.345,6"); el primer grupo no puede empezar por 0. */
+    private static final Pattern CON_MILES = Pattern.compile("[+-]?[1-9]\\d{0,2}(\\.\\d{3})+(,\\d*)?");
+    /** Sin miles, con coma o punto decimal ("12,50", "12.50", ",5"). */
+    private static final Pattern SIMPLE = Pattern.compile("[+-]?(\\d+([.,]\\d*)?|[.,]\\d+)");
+
+    /**
+     * Convierte un importe escrito a la española ("1.234,56", "1.000", "12,50") o con punto decimal
+     * ("12.50"); lanza IllegalArgumentException si no es valido.
+     */
     public static double parseImporte(String texto) {
-        try {
-            double valor = Double.parseDouble(texto.strip().replace(',', '.'));
-            if (Double.isNaN(valor) || Double.isInfinite(valor)) {
-                throw new NumberFormatException(texto);
-            }
-            return valor;
-        } catch (NumberFormatException e) {
+        String t = texto.strip();
+        if (CON_MILES.matcher(t).matches()) {
+            t = t.replace(".", "");
+        } else if (!SIMPLE.matcher(t).matches()) {
             throw new IllegalArgumentException("Importe no valido: " + texto);
         }
+        double valor = Double.parseDouble(t.replace(',', '.'));
+        if (Double.isInfinite(valor)) {
+            throw new IllegalArgumentException("Importe no valido: " + texto);
+        }
+        return valor;
+    }
+
+    /** Numero para rellenar un campo editable: con coma decimal, para que no se lea como miles. */
+    public static String editable(double valor) {
+        return BigDecimal.valueOf(valor).stripTrailingZeros().toPlainString().replace('.', ',');
     }
 
     public static void error(String mensaje) {

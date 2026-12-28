@@ -255,7 +255,7 @@ public class SociosView implements Vista {
             Ui.formulario("Editar cuota",
                     v -> v.get(0).isBlank() ? "El concepto es obligatorio." : validarImporte(v.get(1)),
                     Ui.Campo.texto("Concepto", c.concepto()),
-                    Ui.Campo.texto("Importe (€)", String.valueOf(c.importe()))).ifPresent(v -> {
+                    Ui.Campo.texto("Importe (€)", Ui.editable(c.importe()))).ifPresent(v -> {
                 cuotaDao.actualizarPendiente(new Cuota(c.id(), c.socioId(), v.get(0), Ui.parseImporte(v.get(1)),
                         c.fecha(), false, null));
                 refrescar.run();

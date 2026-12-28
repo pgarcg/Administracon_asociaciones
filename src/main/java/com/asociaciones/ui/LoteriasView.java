@@ -132,9 +132,15 @@ public class LoteriasView implements Vista {
     }
 
     private void alPremio(Loteria l) {
-        Ui.formulario("Premio de " + l, v -> v.get(0).isBlank() || Ui.parseImporte(v.get(0)) >= 0 ? null : "Importe no válido.",
+        Ui.formulario("Premio de " + l, v -> {
+            try {
+                return v.get(0).isBlank() || Ui.parseImporte(v.get(0)) >= 0 ? null : "Importe no válido.";
+            } catch (IllegalArgumentException e) {
+                return "Importe no válido.";
+            }
+        },
                 Ui.Campo.texto("Premio total (€, vacío = sin premio)",
-                        l.premio() == null ? "" : String.valueOf(l.premio()))).ifPresent(v -> {
+                        l.premio() == null ? "" : Ui.editable(l.premio()))).ifPresent(v -> {
             dao.registrarPremio(l.id(), v.get(0).isBlank() ? null : Ui.parseImporte(v.get(0)));
             recargar();
         });

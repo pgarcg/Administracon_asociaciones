@@ -98,8 +98,23 @@ class ModeloTest {
     }
 
     @Test
+    void elPuntoDeMilesNoSeConfundeConDecimales() {
+        assertEquals(1000, Ui.parseImporte("1.000"), 0);
+        assertEquals(1234.56, Ui.parseImporte("1.234,56"), 0.0001);
+        assertEquals(1234567, Ui.parseImporte("1.234.567"), 0);
+        assertEquals(0.125, Ui.parseImporte("0.125"), 0.0001);
+    }
+
+    @Test
+    void elValorEditableVuelveALeerseIgual() {
+        for (double v : new double[]{0, 12.5, 1.125, 1000, 12345678.9}) {
+            assertEquals(v, Ui.parseImporte(Ui.editable(v)), 0.000001);
+        }
+    }
+
+    @Test
     void importesMalFormadosSeRechazanConMensajeClaro() {
-        for (String malo : new String[]{"12,5,3", "1.000,50", "12 €", "--3", "1e", "uno"}) {
+        for (String malo : new String[]{"12,5,3", "1.00,50", "1,000.50", "5d", "1e3", "12 €", "--3", "1e", "uno"}) {
             var ex = assertThrows(IllegalArgumentException.class, () -> Ui.parseImporte(malo), malo);
             assertTrue(ex.getMessage().contains("Importe no valido"));
         }
