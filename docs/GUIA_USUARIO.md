@@ -120,7 +120,7 @@ Organiza las reuniones de la entidad: convocatoria, orden del día y acta.
 | **CONSULTA** | Solo ver (los botones de modificar se desactivan). |
 
 - *Dar acceso a usuario…* crea un usuario nuevo (con contraseña) o da acceso a uno existente.
-- *Cambiar rol…*, *Restablecer contraseña…* y *Quitar acceso*.
+- *Cambiar rol…*, *Restablecer contraseña…* y *Quitar acceso*. Solo puedes restablecer la contraseña de un usuario si eres ADMIN en todas las entidades a las que accede.
 - Siempre debe quedar **al menos un ADMIN** por entidad.
 - Cada usuario puede cambiar su propia contraseña en *Usuario → Cambiar mi contraseña…* (mínimo 6 caracteres).
 
@@ -133,11 +133,11 @@ Organiza las reuniones de la entidad: convocatoria, orden del día y acta.
 
 ## 10. Copias de seguridad
 
-*Archivo → Hacer copia de seguridad…* guarda un `.db` completo. *Restaurar…* (solo ADMIN) sustituye los datos por los de la copia, guarda antes los actuales como `asociaciones.db.antes-de-restaurar` y cierra la aplicación; vuelve a abrirla.
+*Archivo → Hacer copia de seguridad…* guarda un `.zip` con la base de datos y las carpetas de adjuntos. *Restaurar…* (solo ADMIN) admite esas copias `.zip` y las antiguas `.db` (solo datos): sustituye los datos por los de la copia, guarda antes la base de datos actual como `asociaciones.db.antes-de-restaurar` y cierra la aplicación; vuelve a abrirla.
 
 La base de datos vive en `%LOCALAPPDATA%\ControlAsociaciones\data\asociaciones.db` (o en `.\data` si ya existía esa carpeta junto al programa). Junto a ella se guardan las carpetas `facturas` (adjuntos), `logos`, `informes` y `reuniones`.
 
-> **Importante:** la copia `.db` contiene los datos pero **no** las facturas adjuntas ni los logos. Para una copia completa, copia también la carpeta de datos entera. **Haz copias con regularidad.**
+> **Importante:** las copias antiguas `.db` **no** contienen las facturas adjuntas ni los logos. **Haz copias con regularidad.**
 
 ## 11. Preguntas frecuentes
 
