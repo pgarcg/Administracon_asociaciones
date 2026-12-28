@@ -91,6 +91,10 @@ public class UsuariosView implements Vista {
             if (v.get(0).isBlank()) {
                 return "El nombre de usuario es obligatorio.";
             }
+            int entidadId = Sesion.entidadActiva().getId();
+            if (dao.buscarPorNombre(v.get(0)).flatMap(u -> dao.rol(u.id(), entidadId)).isPresent()) {
+                return "Ese usuario ya tiene acceso: usa \"Cambiar rol\".";
+            }
             if (!dao.existeNombre(v.get(0)) && v.get(3).length() < 6) {
                 return "Usuario nuevo: la contraseña debe tener al menos 6 caracteres.";
             }
@@ -121,6 +125,10 @@ public class UsuariosView implements Vista {
     }
 
     private void alRestablecer(Fila f) {
+        if (!dao.puedeRestablecerPassword(Sesion.usuario().id(), f.usuario().id())) {
+            Ui.error("Este usuario también accede a entidades en las que no eres ADMIN: no puedes cambiar su contraseña.");
+            return;
+        }
         Ui.formulario("Nueva contraseña de " + f.usuario(),
                 v -> v.get(0).length() < 6 ? "Mínimo 6 caracteres." : null,
                 Ui.Campo.password("Nueva contraseña")).ifPresent(v ->

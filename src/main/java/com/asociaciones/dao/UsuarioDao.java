@@ -40,6 +40,15 @@ public class UsuarioDao {
                 PasswordUtil.hash(password), usuarioId);
     }
 
+    /**
+     * La contraseña da acceso a todas las entidades del usuario, asi que solo puede restablecerla
+     * quien sea ADMIN en todas ellas (o el propio usuario).
+     */
+    public boolean puedeRestablecerPassword(int actorId, int usuarioId) {
+        return actorId == usuarioId
+                || entidadesDe(usuarioId).stream().allMatch(e -> rol(actorId, e).orElse(null) == Rol.ADMIN);
+    }
+
     /** Devuelve el usuario si el nombre y la contraseña son correctos. */
     public Optional<Usuario> autenticar(String nombreUsuario, char[] password) {
         List<Object[]> filas = Jdbc.consultar(connection,
@@ -72,8 +81,17 @@ public class UsuarioDao {
                 rs -> Rol.valueOf(rs.getString(1)), usuarioId, entidadId).stream().findFirst();
     }
 
-    /** Vincula (o cambia el rol de) un usuario con una entidad. */
+    /**
+     * Vincula (o cambia el rol de) un usuario con una entidad.
+     *
+     * @throws IllegalStateException si el cambio dejaria la entidad sin ningun ADMIN.
+     */
     public void asignar(int usuarioId, int entidadId, Rol rol) {
+        if (rol != Rol.ADMIN && rol(usuarioId, entidadId).orElse(null) == Rol.ADMIN
+                && Jdbc.escalar(connection, "SELECT COUNT(*) FROM usuario_entidad WHERE entidad_id = ? AND rol = 'ADMIN'",
+                entidadId) <= 1) {
+            throw new IllegalStateException("Debe quedar al menos un ADMIN en la entidad.");
+        }
         Jdbc.actualizar(connection,
                 "INSERT INTO usuario_entidad (usuario_id, entidad_id, rol) VALUES (?, ?, ?) "
                         + "ON CONFLICT(usuario_id, entidad_id) DO UPDATE SET rol = excluded.rol",

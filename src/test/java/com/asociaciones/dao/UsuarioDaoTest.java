@@ -100,6 +100,34 @@ class UsuarioDaoTest extends DaoTestBase {
     }
 
     @Test
+    void noSePuedeDegradarAlUltimoAdmin() {
+        UsuarioDao dao = new UsuarioDao(conn);
+        int ana = dao.crear("ana", "Ana", null, "x".toCharArray());
+        int luis = dao.crear("luis", "Luis", null, "x".toCharArray());
+        dao.asignar(ana, entidadId, Rol.ADMIN);
+        assertThrows(IllegalStateException.class, () -> dao.asignar(ana, entidadId, Rol.CONSULTA));
+        assertEquals(Rol.ADMIN, dao.rol(ana, entidadId).orElseThrow());
+
+        dao.asignar(luis, entidadId, Rol.ADMIN);
+        dao.asignar(ana, entidadId, Rol.CONSULTA);
+        assertEquals(Rol.CONSULTA, dao.rol(ana, entidadId).orElseThrow());
+    }
+
+    @Test
+    void soloSeRestableceLaPasswordSiSeEsAdminEnTodasSusEntidades() {
+        UsuarioDao dao = new UsuarioDao(conn);
+        int ana = dao.crear("ana", "Ana", null, "x".toCharArray());
+        int luis = dao.crear("luis", "Luis", null, "x".toCharArray());
+        dao.asignar(ana, entidadId, Rol.ADMIN);
+        dao.asignar(luis, entidadId, Rol.GESTOR);
+        assertTrue(dao.puedeRestablecerPassword(ana, luis));
+
+        dao.asignar(luis, otraEntidadId, Rol.ADMIN);
+        assertFalse(dao.puedeRestablecerPassword(ana, luis));
+        assertTrue(dao.puedeRestablecerPassword(luis, luis));
+    }
+
+    @Test
     void buscarPorNombreDevuelveVacioSiNoExiste() {
         assertTrue(new UsuarioDao(conn).buscarPorNombre("fantasma").isEmpty());
     }
