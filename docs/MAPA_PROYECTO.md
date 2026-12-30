@@ -25,6 +25,38 @@ control-asociaciones-clubs/      repo git · Maven · Java 21 + JavaFX 21 + SQLi
     └── test/java/…              pruebas de DAOs, base de datos, modelos y utilidades
 ```
 
+## Mapa de revisión
+
+Rutas relativas a `src/main/java/com/asociaciones/`; las pruebas están en `src/test/java/com/asociaciones/`.
+«Revisado» significa lectura del código (diciembre de 2026), no prueba manual de la interfaz.
+
+| Área | Código | Pruebas | Estado |
+|---|---|---|---|
+| Base de datos, migraciones y copias | `db/`, `../../../resources/db/schema.sql` | `db/DatabaseManagerTest`, `dao/JdbcTest` | Revisado; copia en zip corregida |
+| Usuarios y roles | `dao/UsuarioDao`, `ui/UsuariosView`, `util/PasswordUtil` | `dao/UsuarioDaoTest`, `util/PasswordUtilTest` | Revisado; permisos corregidos |
+| Socios y cuotas | `dao/SocioDao`, `dao/CuotaDao`, `ui/SociosView` | `dao/SocioDaoTest`, `dao/CuotaDaoTest` | Revisado |
+| Capital | `dao/MovimientoDao`, `ui/CapitalView` | `dao/MovimientoDaoTest` | Revisado |
+| Facturas y recibos | `dao/FacturaDao`, `ui/Factura{Editor,Acciones}`, `util/FacturaHtml` | `dao/FacturaDaoTest`, `util/FacturaHtmlTest` | Revisado salvo `ui/FacturasView` |
+| Loterías | `dao/LoteriaDao`, `ui/LoteriasView` | `dao/LoteriaDaoTest` | Revisado |
+| Entidades y ventana principal | `dao/*EntidadDao`, `ui/MainWindowController` | `dao/EntidadDaoTest`, `dao/CatalogosDaoTest` | Revisado; falta `ui/SetupEntidadController` |
+| Reuniones | `dao/ReunionDao`, `ui/ReunionesView` | `dao/ReunionDaoTest` | **Sin revisar** |
+| Informes, gráficos e inicio | `ui/{InformeGastosView,PdfSimple,GraficosView,HomeView}` | `ui/PdfSimpleTest` | **Sin revisar** |
+
+### Fallos conocidos sin corregir
+
+| Prioridad | Fallo | Dónde |
+|---|---|---|
+| Media | Con socios del mismo nombre se puede elegir a la persona equivocada | `ui/FacturaEditor`, `ui/LoteriasView` |
+| Media | Pagar o anular facturas, vender participaciones y la cuota masiva no usan transacción | `dao/FacturaDao`, `ui/LoteriasView`, `ui/SociosView` |
+| Baja | Las migraciones no usan transacción | `db/DatabaseManager` |
+| Baja | El rol CONSULTA puede exportar la base de datos completa | `ui/MainWindowController` |
+
+### Por probar a mano
+
+- [ ] Escribir `1.000` y `1.234,56` en una cuota y en una línea de factura.
+- [ ] Hacer una copia `.zip` y restaurarla (con `-Dasociaciones.datos=<carpeta de prueba>`).
+- [ ] Intentar dejar una entidad sin ADMIN.
+
 ## Estado
 Hecho: multi-entidad, login y roles, socios con categorías, cuotas, capital con facturas adjuntas,
 gráficos, informe de gastos (PDF/HTML), facturas y recibos, loterías, reuniones con acta en PDF,
