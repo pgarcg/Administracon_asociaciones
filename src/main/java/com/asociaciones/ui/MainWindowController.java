@@ -216,6 +216,11 @@ public class MainWindowController {
 
     @FXML
     private void alAnadirEntidad() {
+        // Quien crea una entidad queda como ADMIN de ella: solo puede hacerlo quien ya lo es de alguna.
+        if (!usuarioDao.esAdminDeAlguna(Sesion.usuario().id())) {
+            Ui.error("Solo un ADMIN puede añadir entidades.");
+            return;
+        }
         try {
             Set<Integer> antes = entidadDao.listarActivas().stream().map(Entidad::getId).collect(Collectors.toSet());
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/setup_entidad.fxml"));

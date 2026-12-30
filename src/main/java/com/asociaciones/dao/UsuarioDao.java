@@ -103,6 +103,12 @@ public class UsuarioDao {
                 usuarioId, entidadId);
     }
 
+    /** True si es ADMIN de alguna entidad, activa o no: requisito para dar de alta otra. */
+    public boolean esAdminDeAlguna(int usuarioId) {
+        return Jdbc.escalar(connection, "SELECT COUNT(*) FROM usuario_entidad WHERE usuario_id = ? AND rol = 'ADMIN'",
+                usuarioId) > 0;
+    }
+
     /** Entidades activas a las que tiene acceso el usuario. */
     public List<Integer> entidadesDe(int usuarioId) {
         return Jdbc.consultar(connection,

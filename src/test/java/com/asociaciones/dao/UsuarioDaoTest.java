@@ -128,6 +128,17 @@ class UsuarioDaoTest extends DaoTestBase {
     }
 
     @Test
+    void soloQuienEsAdminDeAlgunaEntidadPuedeAnadirOtra() {
+        UsuarioDao dao = new UsuarioDao(conn);
+        int id = dao.crear("ana", "Ana", null, "x".toCharArray());
+        dao.asignar(id, entidadId, Rol.CONSULTA);
+        assertFalse(dao.esAdminDeAlguna(id));
+        dao.asignar(id, otraEntidadId, Rol.ADMIN);
+        new EntidadDao(conn).desactivar(otraEntidadId);
+        assertTrue(dao.esAdminDeAlguna(id));
+    }
+
+    @Test
     void buscarPorNombreDevuelveVacioSiNoExiste() {
         assertTrue(new UsuarioDao(conn).buscarPorNombre("fantasma").isEmpty());
     }
