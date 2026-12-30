@@ -115,7 +115,7 @@ Organiza las reuniones de la entidad: convocatoria, orden del día y acta.
 
 | Rol | Puede |
 |---|---|
-| **ADMIN** | Todo, incluida la gestión de usuarios y restaurar copias. |
+| **ADMIN** | Todo, incluida la gestión de usuarios, añadir entidades y restaurar copias. |
 | **GESTOR** | Altas, bajas y modificaciones de datos. |
 | **CONSULTA** | Solo ver (los botones de modificar se desactivan). |
 

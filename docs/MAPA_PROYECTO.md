@@ -36,11 +36,11 @@ Rutas relativas a `src/main/java/com/asociaciones/`; las pruebas están en `src/
 | Usuarios y roles | `dao/UsuarioDao`, `ui/UsuariosView`, `util/PasswordUtil` | `dao/UsuarioDaoTest`, `util/PasswordUtilTest` | Revisado; permisos corregidos |
 | Socios y cuotas | `dao/SocioDao`, `dao/CuotaDao`, `ui/SociosView` | `dao/SocioDaoTest`, `dao/CuotaDaoTest` | Revisado |
 | Capital | `dao/MovimientoDao`, `ui/CapitalView` | `dao/MovimientoDaoTest` | Revisado |
-| Facturas y recibos | `dao/FacturaDao`, `ui/Factura{Editor,Acciones}`, `util/FacturaHtml` | `dao/FacturaDaoTest`, `util/FacturaHtmlTest` | Revisado salvo `ui/FacturasView` |
+| Facturas y recibos | `dao/FacturaDao`, `ui/Factura{Editor,Acciones}`, `util/FacturaHtml` | `dao/FacturaDaoTest`, `util/FacturaHtmlTest` | Revisado; fechas y adjuntos corregidos |
 | Loterías | `dao/LoteriaDao`, `ui/LoteriasView` | `dao/LoteriaDaoTest` | Revisado |
-| Entidades y ventana principal | `dao/*EntidadDao`, `ui/MainWindowController` | `dao/EntidadDaoTest`, `dao/CatalogosDaoTest` | Revisado; falta `ui/SetupEntidadController` |
-| Reuniones | `dao/ReunionDao`, `ui/ReunionesView` | `dao/ReunionDaoTest` | **Sin revisar** |
-| Informes, gráficos e inicio | `ui/{InformeGastosView,PdfSimple,GraficosView,HomeView}` | `ui/PdfSimpleTest` | **Sin revisar** |
+| Entidades y ventana principal | `dao/*EntidadDao`, `ui/MainWindowController` | `dao/EntidadDaoTest`, `dao/CatalogosDaoTest` | Revisado; permisos corregidos |
+| Reuniones | `dao/ReunionDao`, `ui/ReunionesView` | `dao/ReunionDaoTest` | Revisado; sin fallos relevantes |
+| Informes, gráficos e inicio | `ui/{InformeGastosView,PdfSimple,GraficosView,HomeView}` | `ui/PdfSimpleTest` | Revisado; fallos menores abajo |
 
 ### Fallos conocidos sin corregir
 
@@ -48,6 +48,9 @@ Rutas relativas a `src/main/java/com/asociaciones/`; las pruebas están en `src/
 |---|---|---|
 | Media | Con socios del mismo nombre se puede elegir a la persona equivocada | `ui/FacturaEditor`, `ui/LoteriasView` |
 | Media | Pagar o anular facturas, vender participaciones y la cuota masiva no usan transacción | `dao/FacturaDao`, `ui/LoteriasView`, `ui/SociosView` |
+| Baja | Facturas recibidas solo admite adjuntar imágenes; Capital también admite PDF | `ui/FacturasView` |
+| Baja | Un adjunto dañado o protegido impide generar todo el informe PDF | `ui/InformeGastosView`, `ui/PdfSimple` |
+| Baja | Dos entidades sobrescriben el mismo fichero de informe de gastos | `ui/InformeGastosView` |
 | Baja | Las migraciones no usan transacción | `db/DatabaseManager` |
 | Baja | El rol CONSULTA puede exportar la base de datos completa | `ui/MainWindowController` |
 
@@ -56,6 +59,8 @@ Rutas relativas a `src/main/java/com/asociaciones/`; las pruebas están en `src/
 - [ ] Escribir `1.000` y `1.234,56` en una cuota y en una línea de factura.
 - [ ] Hacer una copia `.zip` y restaurarla (con `-Dasociaciones.datos=<carpeta de prueba>`).
 - [ ] Intentar dejar una entidad sin ADMIN.
+- [ ] Entrar como CONSULTA y abrir *Entidades → Añadir*.
+- [ ] Registrar una factura recibida del año pasado como pagada y mirar Capital.
 
 ## Estado
 Hecho: multi-entidad, login y roles, socios con categorías, cuotas, capital con facturas adjuntas,
