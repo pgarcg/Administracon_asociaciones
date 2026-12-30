@@ -186,4 +186,18 @@ class FacturaDaoTest extends DaoTestBase {
         dao.crear(factura(otraEntidadId, Factura.Tipo.EMITIDA, Factura.Documento.FACTURA, "", "2026-01-10", null, null, linea(1, 1, 0)));
         assertTrue(dao.listar(entidadId).isEmpty());
     }
+
+    @Test
+    void elApunteUsaLaFechaDePagoYEncuentraElAdjuntoDeLaFactura() {
+        FacturaDao dao = new FacturaDao(conn);
+        MovimientoDao capital = new MovimientoDao(conn);
+        Factura f = dao.crear(factura(entidadId, Factura.Tipo.RECIBIDA, Factura.Documento.FACTURA, "P-1",
+                "2025-03-10", null, null, linea(1, 50, 0)));
+        dao.guardarImagen(f.id(), "facturas/factura-1.png");
+        dao.marcarPagada(f, f.fecha());
+
+        var apunte = capital.listar(entidadId).get(0);
+        org.junit.jupiter.api.Assertions.assertEquals("2025-03-10", apunte.fecha());
+        org.junit.jupiter.api.Assertions.assertEquals("facturas/factura-1.png", capital.imagen(apunte.id()));
+    }
 }

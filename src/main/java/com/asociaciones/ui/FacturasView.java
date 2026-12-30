@@ -115,7 +115,7 @@ public class FacturasView implements Vista {
             try {
                 Factura guardada = dao.crear(r.factura());
                 if (r.pagada()) {
-                    dao.marcarPagada(guardada);
+                    dao.marcarPagada(guardada, guardada.fecha());
                 }
                 recargar();
                 if (tipo == Factura.Tipo.RECIBIDA && Ui.confirmar("Factura registrada. ¿Adjuntar ahora la factura (foto o escaneo)?")) {

@@ -92,11 +92,16 @@ public class FacturaDao {
      * o el gasto (recibida) en Capital.
      */
     public void marcarPagada(Factura f) {
+        marcarPagada(f, LocalDate.now().toString());
+    }
+
+    /** Igual, con la fecha (aaaa-mm-dd) en la que se pago; es la del apunte en Capital. */
+    public void marcarPagada(Factura f, String fechaPago) {
         Jdbc.actualizar(connection, "UPDATE factura SET estado = 'PAGADA', fecha_pago = ? WHERE id = ?",
-                LocalDate.now().toString(), f.id());
+                fechaPago, f.id());
         if (!f.vinculada()) {
             movimientoDao.eliminarPorOrigen(origen(f));
-            movimientoDao.crearConOrigen(new Movimiento(null, f.entidadId(), LocalDate.now().toString(),
+            movimientoDao.crearConOrigen(new Movimiento(null, f.entidadId(), fechaPago,
                     f.tipo() == Factura.Tipo.EMITIDA ? Movimiento.Tipo.INGRESO : Movimiento.Tipo.GASTO,
                     f.categoria(), f.documento().name().charAt(0) + f.documento().name().substring(1).toLowerCase()
                             + " " + f.numero() + " - " + f.terceroNombre(), f.total()), origen(f));

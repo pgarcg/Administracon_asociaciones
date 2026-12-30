@@ -64,9 +64,11 @@ public class MovimientoDao {
                 rs -> new GastoAdjunto(mapear(rs), rs.getString("adjunto")), entidadId);
     }
 
+    /** Adjunto del apunte (propio o el de su factura recibida), o null. */
     public String imagen(int id) {
-        return Jdbc.consultar(connection, "SELECT imagen FROM movimiento WHERE id = ?",
-                rs -> rs.getString(1), id).stream().findFirst().orElse(null);
+        return Jdbc.consultar(connection, "SELECT COALESCE(m.imagen, f.imagen) FROM movimiento m "
+                        + "LEFT JOIN factura f ON m.origen = 'FACTURA:' || f.id WHERE m.id = ?",
+                rs -> rs.getString(1), id).stream().filter(java.util.Objects::nonNull).findFirst().orElse(null);
     }
 
     public void guardarImagen(int id, String ruta) {
